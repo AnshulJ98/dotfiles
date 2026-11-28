@@ -11,12 +11,11 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
 - `memory` (private): `memory.md`, linked from `~/.pi/agent/memory.md` and
   committed and pushed every 10 minutes by `memory-sync`. Memory never goes
   in dotfiles, which is public.
-- `durable-agent` (public): the always-on agent service for winpc, with
+- `durable-agent` (private): the always-on agent service for winpc, with
   `browser/`.
-- `labs` (public): finished `/learn` tutorials, one folder per lab.
 - `scratchpad` (private): the base repo for throwaway work, in `spikes/`,
-  `poc/` and `labs/` (labs in progress). Its README has the rule for each
-  kind and for when one graduates to its own repo.
+  `poc/` and `labs/` (`/learn` tutorials, one folder per lab). Its README
+  has the rule for each kind and for when one graduates to its own repo.
 - `kits` (private): interview prep in `prep/`, take-homes in
   `take-homes/`.
 - `compendium` (private): `STREAMS.md` (each stream and its state) and

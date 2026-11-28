@@ -6,7 +6,7 @@ Teach me this, hands-on: $@
 
 If nothing follows the colon, continue the tutorial I am working on in this
 conversation. Grep memory.md for the topic first. If a lab already exists
-under `~/Dev/labs/`, read its root README (contents, progress table and
+under `~/Dev/scratchpad/labs/`, read its root README (contents, progress table and
 review questions) and resume from there.
 
 ## How I learn
@@ -30,7 +30,7 @@ should see after each one. Not quizzes, puzzles or graded exercises.
    the finished project and the list of parts (5–8, simplest first), each
    with the one or two ideas it adds. At most 150 words before the first
    runnable thing.
-3. **Lab:** `~/Dev/labs/<topic>/`:
+3. **Lab:** `~/Dev/scratchpad/labs/<topic>/`:
    - `README.md`: the project diagram, the contents with links to each
      part, a progress table, and the review questions per part.
    - `app/`: the project I build, one codebase that grows across parts.
