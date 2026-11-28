@@ -13,8 +13,10 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
   in dotfiles, which is public.
 - `durable-agent` (public): the always-on agent service for winpc, with
   `browser/`.
-- `labs` (public): `/learn` tutorials, one folder per lab.
-- `scratchpad` (public): `spikes/` only.
+- `labs` (public): finished `/learn` tutorials, one folder per lab.
+- `scratchpad` (private): the base repo for throwaway work, in `spikes/`,
+  `poc/` and `labs/` (labs in progress). Its README has the rule for each
+  kind and for when one graduates to its own repo.
 - `kits` (private): interview prep in `prep/`, take-homes in
   `take-homes/`.
 - `compendium` (private): `STREAMS.md` (each stream and its state) and
@@ -26,8 +28,8 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
 - `archive/`: old repos kept as they were, plus `pi-lab` and `sim`, the
   agent-eval fixtures. Don't edit them.
 
-winpc (`ssh winpc`, Ubuntu in WSL2) has `dotfiles`, `memory`,
-`durable-agent`, `scratchpad` and `labs`; its services are systemd user
+winpc (`ssh winpc`, Ubuntu in WSL2) has every repo above except
+`agent-eval`, `projects/` and `archive/`; its services are systemd user
 units.
 
 - Agent instructions live only at the global level: no `AGENTS.md` or
