@@ -205,8 +205,8 @@ link "$DOT/claude/skills" "$HOME/.claude/skills"
 # 6. ~/.agents/* -------------------------------------------------------------
 mkdir -p "$HOME/.agents"
 link "$DOT/agents/skills" "$HOME/.agents/skills"
-# Anthropic's office skills carry a no-redistribution licence, so this public repo
-# fetches them from Anthropic's own repo instead of committing them (.gitignore).
+# Anthropic's skills (Apache 2.0) are fetched from Anthropic's own repo and linked,
+# not committed (.gitignore), so they track Anthropic's latest.
 # Re-running install.sh pulls their updates.
 AS="$HOME/.local/share/anthropic-skills"
 ANTHROPIC_SKILLS=(pptx docx xlsx pdf skill-creator)

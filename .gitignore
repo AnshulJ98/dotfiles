@@ -68,8 +68,8 @@ agent-eval/where/results/
 # Claude Code account-synced skills (runtime cache; ~/.claude/skills links here)
 claude/skills/synced/
 
-# Anthropic's skills: proprietary licence, so install.sh fetches them from
-# github.com/anthropics/skills and links them here instead of committing them
+# Anthropic's skills (Apache 2.0): install.sh fetches them from
+# github.com/anthropics/skills and links them here; they are not committed
 agents/skills/pptx
 agents/skills/docx
 agents/skills/xlsx
