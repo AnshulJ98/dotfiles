@@ -6,6 +6,8 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
   AGENTS.md. Its `install.sh` clones and links `agent-skills`.
 - `agent-skills` (public): my skills, linked as `~/.agents/skills`.
 - `agent-eval` (private): the eval harness for the pi config, frozen.
+- `kitty-workspaces` (public): my kitty config with the zmx workspace
+  layer (`zws`, `kmain`), linked as `~/.config/kitty`.
 - `memory` (private): `memory.md`, linked from `~/.pi/agent/memory.md` and
   committed and pushed every 10 minutes by `memory-sync`. Memory never goes
   in dotfiles, which is public.
@@ -19,7 +21,7 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
   `LOG.md` (one dated line per finished thing, with a receipt). Keep it
   terse; add to it when I ask.
 - `projects/`: rubiks-cube, tdb, zmk-config-silakka54, FItWeBall,
-  sdlc-kit (owns the shared ladder, ops, standards and six prompts),
+  sdlc-kit (stale; dotfiles is the source of truth),
   vscodext, clock-app.
 - `archive/`: old repos kept as they were, plus `pi-lab` and `sim`, the
   agent-eval fixtures. Don't edit them.

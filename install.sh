@@ -98,7 +98,13 @@ clone_plugin https://github.com/zsh-users/zsh-autosuggestions.git zsh-autosugges
 # 4. ~/.config/* -------------------------------------------------------------
 mkdir -p "$HOME/.config"
 link "$DOT/config/nvim" "$HOME/.config/nvim"
-link "$DOT/config/kitty" "$HOME/.config/kitty"
+# The kitty workspace layer is its own repo, cloned beside this one. It is edited there, so an
+# existing clone is left as it is.
+KW="${KITTY_WORKSPACES:-$(dirname "$DOT")/kitty-workspaces}"
+if [ ! -d "$KW/.git" ]; then
+  git clone -q https://github.com/AnshulJ98/kitty-workspaces "$KW" || warn "kitty-workspaces clone failed"
+fi
+link "$KW/config/kitty" "$HOME/.config/kitty"
 [ "$OS" = Darwin ] && link "$DOT/config/aerospace" "$HOME/.config/aerospace"
 link "$DOT/config/ccstatusline" "$HOME/.config/ccstatusline"
 [ "$OS" = Darwin ] && link "$DOT/config/borders" "$HOME/.config/borders"
@@ -119,7 +125,7 @@ link "$DOT/config/themes" "$HOME/.config/themes"
 [ -e "$DOT/config/themes/current" ] || ln -sfn midnightvoid "$DOT/config/themes/current"
 link "$DOT/config/themes/theme" "$HOME/.local/bin/theme"
 # zmx session switcher for any terminal: ssh -t host '~/.local/bin/zmx-pick' (iPad, WSL).
-link "$DOT/config/zmx/zmx-pick" "$HOME/.local/bin/zmx-pick"
+link "$KW/config/zmx/zmx-pick" "$HOME/.local/bin/zmx-pick"
 # agent-browser with its own profile; `agb --brave` drives the real Brave in emergencies.
 link "$DOT/config/agent-browser/agb" "$HOME/.local/bin/agb"
 link "$DOT/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
