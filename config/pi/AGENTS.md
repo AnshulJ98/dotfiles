@@ -333,14 +333,16 @@ For runs that change files or span many steps:
 
 Repos in `~/Dev` on the Mac (layout since 11-27):
 
-- `dotfiles` (public): config, the pi harness, skills; source of the global
-  AGENTS.md.
+- `dotfiles` (public): config and the pi harness; source of the global
+  AGENTS.md. Its `install.sh` clones and links `agent-skills`.
+- `agent-skills` (public): my skills, linked as `~/.agents/skills`.
+- `agent-eval` (private): the eval harness for the pi config, frozen.
 - `memory` (private): `memory.md`, linked from `~/.pi/agent/memory.md` and
   committed and pushed every 10 minutes by `memory-sync`. Memory never goes
   in dotfiles, which is public.
 - `durable-agent` (public): the always-on agent service for winpc, with
   `browser/`.
-- `labs` (private): `/learn` tutorials, one folder per lab.
+- `labs` (public): `/learn` tutorials, one folder per lab.
 - `scratchpad` (public): `spikes/` only.
 - `kits` (private): interview prep in `prep/`, take-homes in
   `take-homes/`.

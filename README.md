@@ -18,7 +18,7 @@ config/zmx/zmx-pick → ~/.local/bin/zmx-pick                zmx session switche
 config/rootshell/  → iCloud Drive/rootshell (copied)     rootshell on the iPad (the file says how)
 config/pi/         → ~/.pi/agent/*                       pi coding agent (see below)
 claude/            → ~/.claude/*                         Claude Code settings, agents, skills
-agents/skills/     → ~/.agents/skills                    skills shared across harnesses
+../agent-skills/   → ~/.agents/skills                    my skills, their own repo (install.sh clones it)
 vscode-insiders/   → ~/Library/.../Code*/User            settings, keybindings, snippets, custom CSS
 Brewfile           full machine manifest for `brew bundle`
 install.sh         idempotent bootstrap
