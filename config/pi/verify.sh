@@ -197,8 +197,8 @@ done
 echo "[tests]"
 # One node --test so the suites run in parallel: about the slowest file's time, not the sum.
 ROOT="$DOT/../.."
-check "node tests pass (pi, git, nvim, agent-eval)" "node --test '$DOT'/tests/*.test.ts '$ROOT'/config/git/tests/*.test.ts '$ROOT'/config/nvim/tests/*.test.ts '$ROOT'/agent-eval/tests/*.test.ts '$ROOT'/agent-eval/long/tests/*.test.ts '$ROOT'/agent-eval/where/tests/*.test.ts"
-check "map skill tests pass" "node --test '$DOT'/../../agents/skills/map/tests/*.test.mjs"
+check "node tests pass (pi, git, nvim)" "node --test '$DOT'/tests/*.test.ts '$ROOT'/config/git/tests/*.test.ts '$ROOT'/config/nvim/tests/*.test.ts"
+check "map skill tests pass" "node --test \"$HOME\"/.agents/skills/map/tests/*.test.mjs"
 
 # --- strict type check of every extension, lib and test against the running pi ---
 # node --test strips types without checking them, so a wrong tool-result shape or a

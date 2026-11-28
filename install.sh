@@ -47,7 +47,7 @@ else
   fi
 fi
 
-# 1.5 Office skills (agents/skills/{pptx,docx,xlsx,pdf}) --------------------
+# 1.5 Office skills (~/.agents/skills/{pptx,docx,xlsx,pdf}) ------------------
 # LibreOffice, pandoc and the npm packages come from the Brewfile / linux-tools.sh.
 if command -v uv >/dev/null 2>&1; then
   uv tool list 2>/dev/null | grep -q '^markitdown ' || uv tool install -q 'markitdown[all]'
@@ -204,9 +204,15 @@ link "$DOT/claude/skills" "$HOME/.claude/skills"
 
 # 6. ~/.agents/* -------------------------------------------------------------
 mkdir -p "$HOME/.agents"
-link "$DOT/agents/skills" "$HOME/.agents/skills"
-# Anthropic's office skills carry a no-redistribution licence, so this public repo
-# fetches them from Anthropic's own repo instead of committing them (.gitignore).
+# My skills are their own repo, cloned beside this one. It is edited there, so an
+# existing clone is left as it is.
+SKILLS="${SKILLS:-$(dirname "$DOT")/agent-skills}"
+if [ ! -d "$SKILLS/.git" ]; then
+  git clone -q https://github.com/AnshulJ98/agent-skills "$SKILLS" || warn "agent-skills clone failed"
+fi
+link "$SKILLS" "$HOME/.agents/skills"
+# Anthropic's skills (Apache 2.0) are fetched from Anthropic's own repo and linked into
+# that folder (its .gitignore names them), so they track Anthropic's latest.
 # Re-running install.sh pulls their updates.
 AS="$HOME/.local/share/anthropic-skills"
 ANTHROPIC_SKILLS=(pptx docx xlsx pdf skill-creator)
@@ -215,9 +221,9 @@ if [ -d "$AS/.git" ]; then
 else
   git clone -q --depth 1 --filter=blob:none --sparse https://github.com/anthropics/skills "$AS" || warn "anthropic-skills clone failed"
 fi
-if [ -d "$AS/.git" ]; then
+if [ -d "$AS/.git" ] && [ -d "$SKILLS" ]; then
   git -C "$AS" sparse-checkout set "${ANTHROPIC_SKILLS[@]/#/skills/}"
-  for s in "${ANTHROPIC_SKILLS[@]}"; do link "$AS/skills/$s" "$DOT/agents/skills/$s"; done
+  for s in "${ANTHROPIC_SKILLS[@]}"; do link "$AS/skills/$s" "$SKILLS/$s"; done
 fi
 
 # 6.5 ~/.pi/agent (pi coding agent) -------------------------------------------
