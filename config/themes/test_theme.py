@@ -13,6 +13,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+# kitty's config is its own repo, cloned beside dotfiles (install.sh does that).
+KITTY = ROOT.parents[2] / "kitty-workspaces/config/kitty"
 NAMES = (
     "ayu-ink",
     "ayu-neutral",
@@ -66,6 +68,7 @@ class ThemeTests(unittest.TestCase):
             "brew",
             "git",
             "ya",
+            "uv",
         ):
             file = self.bin / command
             file.write_text(
@@ -73,6 +76,13 @@ class ThemeTests(unittest.TestCase):
                 'if [ "$(basename "$0")" = "$FAIL_APP" ]; then exit 1; fi\n'
             )
             file.chmod(0o755)
+        # install.sh's pip step is a network install, faked like brew; other python3 calls stay real.
+        python = self.bin / "python3"
+        python.write_text(
+            '#!/bin/sh\nif [ "$1 $2" = "-m pip" ]; then echo "python3 $*" >> "$APP_LOG"; exit 0; fi\n'
+            f'exec {shutil.which("python3")} "$@"\n'
+        )
+        python.chmod(0o755)
         self.env = dict(
             os.environ,
             HOME=str(self.home),
@@ -444,12 +454,14 @@ class ThemeTests(unittest.TestCase):
         self.assertEqual(os.readlink(self.themes / "current"), "midnightvoid")
 
     @unittest.skipUnless(shutil.which("kitty"), "kitty is not installed")
+    @unittest.skipUnless(KITTY.is_dir(), "no kitty-workspaces clone beside dotfiles")
     def test_kitty_loads_every_theme_without_changing_windows(self):
         kitty = self.base / "kitty"
         # local.conf is this machine's own settings; a fresh clone has none.
-        shutil.copytree(
-            ROOT.parent / "kitty", kitty, ignore=shutil.ignore_patterns("local.conf")
-        )
+        shutil.copytree(KITTY, kitty, ignore=shutil.ignore_patterns("local.conf"))
+        # kitty.conf includes the theme as ~/.config/themes/current/kitty.conf.
+        (self.home / ".config").mkdir(exist_ok=True)
+        (self.home / ".config/themes").symlink_to(self.themes)
         # kitty 0.50 internal parser: this test is the upgrade compatibility check.
         code = (
             "import json; from kitty.config import load_config; "
