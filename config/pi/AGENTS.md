@@ -335,7 +335,7 @@ For runs that change files or span many steps:
 
 # Home Setup
 
-Repos in `~/Dev` on the Mac (layout since 11-27):
+Repos in `~/Dev` on the Mac:
 
 - `dotfiles` (public): config and the pi harness; source of the global
   AGENTS.md. Its `install.sh` clones and links `agent-skills`.
@@ -353,9 +353,12 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
   has the rule for each kind and for when one graduates to its own repo.
 - `kits` (private): interview prep in `prep/`, take-homes in
   `take-homes/`.
-- `compendium` (private): `STREAMS.md` (each stream and its state) and
-  `LOG.md` (one dated line per finished thing, with a receipt). Keep it
-  terse; add to it when I ask.
+- `compendium` (private): where the work stands. `README.md` is the
+  board, one row per stream, and the page GitHub shows; `STREAMS.md` has a
+  resume note per stream, the open decisions and the future list; `LOG.md`
+  has one dated line per finished thing, with a receipt. Keep it terse and
+  current: when a stream's state changes, a decision is made or a thing is
+  finished, update it as part of that work.
 - `projects/`: rubiks-cube, tdb, zmk-config-silakka54, FItWeBall,
   sdlc-kit (stale; dotfiles is the source of truth),
   vscodext, clock-app.
@@ -365,6 +368,22 @@ Repos in `~/Dev` on the Mac (layout since 11-27):
 winpc (`ssh winpc`, Ubuntu in WSL2) has every repo above except
 `agent-eval`, `projects/` and `archive/`; its services are systemd user
 units.
+
+Where work goes:
+
+- New throwaway work starts in `scratchpad`: a question in `spikes/`, a
+  proof of concept in `poc/`, a tutorial in `labs/`. A finished lab worth
+  showing moves to the `labs` repo on GitHub; a tool used on both machines
+  or weekly gets its own repo. The steps are in the scratchpad README.
+- Public repos (`dotfiles`, `agent-skills`, `kitty-workspaces`,
+  `zmk-config-silakka54`) hold finished work only, under MIT.
+- `dotfiles` links and installs. A tool of mine lives in its own repo, with
+  a README, a licence, one test command and CI.
+- Docs are Markdown, read as a site. A repo with `sites.txt` at its root
+  (`scratchpad`, `compendium`, `kits`) keeps each built site as one HTML file
+  beside its source. After changing Markdown there, run
+  `~/.agents/skills/html-docs-microsite/scripts/sites.sh` from the repo
+  root and commit the HTML with the source; `--check` names a stale file.
 
 - Agent instructions live only at the global level: no `AGENTS.md` or
   `CLAUDE.md` in a repo, except a kit's own guard file.
