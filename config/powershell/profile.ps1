@@ -172,14 +172,6 @@ function y {
   Remove-Item -Path $tmp
 }
 
-# Claude Code, as in home/.zshrc; the GitHub MCP server reads the token.
-if (Get-DotExe claude @("$HOME\.local\bin\claude.exe", "$env:APPDATA\npm\claude.cmd")) {
-  function yolo { claude --dangerously-skip-permissions @args }
-  function claude-plan { claude --permission-mode plan @args }
-  function claude-orch { claude --agent orchestrator @args }
-  if ($gh) { $env:GITHUB_PERSONAL_ACCESS_TOKEN = & $gh auth token 2>$null }
-}
-
 # Chocolatey's completion, imported on the first Tab after `choco` (importing it cost ~100 ms).
 # Its module only defines the legacy TabExpansion, which pwsh 7 never calls and posh-git
 # replaces in 5.1, so this calls the module's ChocolateyTabExpansion (not exported;

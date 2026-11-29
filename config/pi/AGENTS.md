@@ -278,7 +278,7 @@ narrowest type the caller needs.
   inside the repo.
 - Agent instructions are generated: edit the fragments in
   `config/pi/agents-md/` of the dotfiles repo and run `build-agents.sh`.
-  Editing a generated `AGENTS.md` or `CLAUDE.md` directly is an error;
+  Editing a generated `AGENTS.md` directly is an error;
   `build-agents.sh --check` catches it.
 
 

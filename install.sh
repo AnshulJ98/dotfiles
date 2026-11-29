@@ -106,7 +106,6 @@ if [ ! -d "$KW/.git" ]; then
 fi
 link "$KW/config/kitty" "$HOME/.config/kitty"
 [ "$OS" = Darwin ] && link "$DOT/config/aerospace" "$HOME/.config/aerospace"
-link "$DOT/config/ccstatusline" "$HOME/.config/ccstatusline"
 [ "$OS" = Darwin ] && link "$DOT/config/borders" "$HOME/.config/borders"
 link "$DOT/config/yazi" "$HOME/.config/yazi"
 link "$DOT/config/fontconfig" "$HOME/.config/fontconfig"
@@ -201,15 +200,7 @@ if [ "$OS" = Darwin ]; then
 fi
 bash "$DOT/config/imagemagick/check.sh" || warn "ImageMagick cannot decode SVG — see config/imagemagick/delegates.xml"
 
-# 5. ~/.claude/* -------------------------------------------------------------
-mkdir -p "$HOME/.claude"
-link "$DOT/config/pi/CLAUDE.md" "$HOME/.claude/CLAUDE.md" # GENERATED — edit agents-md/ fragments
-link "$DOT/claude/settings.json" "$HOME/.claude/settings.json"
-[ -f "$DOT/claude/settings.local.json" ] && link "$DOT/claude/settings.local.json" "$HOME/.claude/settings.local.json"
-link "$DOT/claude/agents" "$HOME/.claude/agents"
-link "$DOT/claude/skills" "$HOME/.claude/skills"
-
-# 6. ~/.agents/* -------------------------------------------------------------
+# 5. ~/.agents/* -------------------------------------------------------------
 mkdir -p "$HOME/.agents"
 # My skills are their own repo, cloned beside this one. It is edited there, so an
 # existing clone is left as it is.
@@ -271,7 +262,7 @@ else
   warn "skip: no ~/Dev/memory (git clone https://github.com/AnshulJ98/memory.git ~/Dev/memory)"
 fi
 
-# 7. VSCode (macOS-specific paths) -------------------------------------------
+# 6. VSCode (macOS-specific paths) -------------------------------------------
 # Insiders' files are the source; stable VS Code shares them.
 [ "$OS" = Darwin ] && for user_dir in "$VSC_USER" "$HOME/Library/Application Support/Code/User"; do
   mkdir -p "$user_dir"
@@ -280,7 +271,7 @@ fi
   done
 done
 
-# 8. Post-install: bootstrap nvim plugins + mason tools ----------------------
+# 7. Post-install: bootstrap nvim plugins + mason tools ----------------------
 if command -v nvim >/dev/null 2>&1; then
   log "Bootstrapping nvim plugins (headless)..."
   # vim.pack.add installs whatever is missing during the first start.
@@ -302,7 +293,6 @@ cat <<'EOF'
 ✓ Bootstrap complete.
 
 Remaining manual steps (not automatable):
-  • Sign into Claude Code:    `claude` then follow OAuth flow
   • Generate SSH keys:        `ssh-keygen -t ed25519`
   • Sign into GitHub:         `gh auth login`
 
