@@ -42,6 +42,11 @@ should see after each one. Not quizzes, puzzles or graded exercises.
    - A `check` script (`./check NN`) that tells me whether part NN works:
      ✓/✗ per step, and for a ✗ the step number to go back to. It confirms
      progress, like freeCodeCamp's step tests; it is not a grade.
+   - Only when I ask for a site: `doc.toml` and `index.html`, the lab as
+     one HTML file built from the README and `tutorial/` as they stand. The
+     three lines that add a lab are in the Sites section of
+     `~/Dev/scratchpad/README.md`. Run `~/Dev/scratchpad/sites.sh` after
+     writing or changing a part; `sites.sh --check` names a stale file.
    Keep dependencies few and pinned, and say in one line what each one does.
 4. **Each part** reads like a good official tutorial:
    - **What you'll build in this part:** two lines and a diagram.
