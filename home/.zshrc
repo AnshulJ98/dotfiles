@@ -172,12 +172,13 @@ if [[ -n $ZMX_SESSION ]]; then
   precmd_functions+=(_zmx_env)
 fi
 
-# alt-c: fuzzy cd with fzf's own widget (fzf --zsh, key bindings only): zoxide's ranked
-# folders first, then folders up to 3 deep under this one. The empty CTRL_T and CTRL_R
-# commands keep zsh's own ctrl-t and ctrl-r.
+# alt-c: fuzzy cd with fzf's own widget (fzf --zsh, key bindings only): `.` and `..`
+# first, then this folder's own folders, then zoxide's ranked folders, then folders 2 to 3
+# deep. zoxide's paths under this folder are shown relative, so none is listed twice. The
+# empty CTRL_T and CTRL_R commands keep zsh's own ctrl-t and ctrl-r.
 if (( $+commands[fzf] )); then
   FZF_CTRL_T_COMMAND= FZF_CTRL_R_COMMAND=
-  FZF_ALT_C_COMMAND='{ zoxide query -l; fd --type d --hidden --exclude .git --max-depth 3 . "$PWD"; } 2>/dev/null | awk '"'"'!seen[$0]++'"'"
+  FZF_ALT_C_COMMAND='{ printf "%s\n" . ..; fd --type d --hidden --exclude .git --max-depth 1; zoxide query -l; fd --type d --hidden --exclude .git --min-depth 2 --max-depth 3; } 2>/dev/null | awk -v p="$PWD/" '"'"'{ if ($0 "/" == p) next; if (index($0, p) == 1) $0 = substr($0, length(p) + 1); k = $0; sub(/\/$/, "", k); if (k == "") k = "/"; if (!seen[k]++) print k }'"'"
   FZF_ALT_C_OPTS="--scheme=path --height=60% --layout=reverse --border=rounded --prompt='cd> ' --preview='ls -1Gp {} | head -60'"
   source <(fzf --zsh 2>/dev/null | sed -n '1,/^### end: key-bindings.zsh ###/p')
 fi
