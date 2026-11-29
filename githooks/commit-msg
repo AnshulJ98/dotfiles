@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+if command -v commit-marks >/dev/null 2>&1; then commit-marks "$@" || exit 1; fi # dotfiles-hook

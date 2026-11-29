@@ -137,6 +137,7 @@ link "$DOT/config/imagemagick" "$HOME/.config/ImageMagick"
 link "$DOT/config/git/template" "$HOME/.config/git/template"
 link "$DOT/config/husky/init.sh" "$HOME/.config/husky/init.sh"
 link "$DOT/config/git/bin/auto-guard" "$HOME/.local/bin/auto-guard"
+link "$DOT/config/git/bin/commit-marks" "$HOME/.local/bin/commit-marks"
 link "$DOT/config/git/bin/git-hooks-install" "$HOME/.local/bin/git-hooks-install"
 # worktrunk config; worktree-setup is its post-start hook and the post-checkout stub's target.
 link "$DOT/config/worktrunk/config.toml" "$HOME/.config/worktrunk/config.toml"
