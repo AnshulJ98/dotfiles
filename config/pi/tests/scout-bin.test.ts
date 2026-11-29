@@ -454,7 +454,6 @@ test("build-agents --check detects drift in the generated child standards", () =
     "agents-md",
     "AGENTS.md",
     "AGENTS.work.md",
-    "CLAUDE.md",
     "bin/standards.prompt.md",
   ]) {
     cpSync(join(source, file), join(root, file), { recursive: true });
@@ -471,7 +470,6 @@ test("build-agents --check detects drift in the generated child standards", () =
   for (const file of [
     "AGENTS.md",
     "AGENTS.work.md",
-    "CLAUDE.md",
     "bin/standards.prompt.md",
   ]) {
     assert.deepEqual(

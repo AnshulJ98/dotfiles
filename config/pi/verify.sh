@@ -30,7 +30,7 @@ echo "pi config verify"
 # --- generated files are in sync with their fragments ---
 echo "[build]"
 if "$DOT/build-agents.sh" --check >/dev/null 2>&1; then
-  ok "AGENTS.md/CLAUDE.md regenerate cleanly from agents-md/"
+  ok "AGENTS files regenerate cleanly from agents-md/"
 else
   bad "generated agent files are stale — run config/pi/build-agents.sh"
 fi
@@ -134,8 +134,6 @@ check "extensions referenced by settings.json all exist" \
 for d in "$AGENT/skills-local" "$DOT/themes" "$DOT/agents-md" "$DOT/extensions"; do
   check "directory exists: ${d/#$HOME/~}" "[ -d '$d' ]"
 done
-check "no broken symlinks under dotfiles/claude/skills" \
-  "! find '$DOT/../../claude/skills' -type l ! -exec test -e {} \; -print 2>/dev/null | grep -q ."
 
 # --- skills the prompt names must be real ---
 echo "[skills]"
