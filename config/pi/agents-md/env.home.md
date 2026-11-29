@@ -3,11 +3,16 @@
 Repos in `~/Dev` on the Mac:
 
 - `dotfiles` (public): config and the pi harness; source of the global
-  AGENTS.md. Its `install.sh` clones and links `agent-skills`.
-- `agent-skills` (public): my skills, linked as `~/.agents/skills`.
+  AGENTS.md. Its `install.sh` clones and links `agent-skills`,
+  `kitty-workspaces` and Anthropic's document skills. Work happens on
+  `dev` on the Mac and merges to `master` with `--no-ff`; winpc pulls
+  `master`.
+- `agent-skills` (public): my skills, linked as `~/.agents/skills`. Tests:
+  `./check.sh`, run by CI.
 - `agent-eval` (private): the eval harness for the pi config, frozen.
 - `kitty-workspaces` (public): my kitty config with the zmx workspace
-  layer (`zws`, `kmain`), linked as `~/.config/kitty`.
+  layer (`zws`, `kmain`), linked as `~/.config/kitty`. Tests:
+  `config/kitty/check.sh`, run by CI.
 - `memory` (private): `memory.md`, linked from `~/.pi/agent/memory.md` and
   committed and pushed every 10 minutes by `memory-sync`. Memory never goes
   in dotfiles, which is public.
@@ -22,7 +27,10 @@ Repos in `~/Dev` on the Mac:
   board, one row per stream, and the page GitHub shows; `STREAMS.md` has
   three lines per stream, the open decisions and the future list, and links
   into `streams/`, one file per stream with its resume note and detail; `LOG.md`
-  has one dated line per finished thing, with a receipt. Keep it terse and
+  has one dated line per finished thing, with a receipt; `HANDOFFS.md` has
+  session ids for projects that moved folders; `system-map/` is the
+  architecture review of the setup, its own site, with its source in
+  `system-map/src`. Keep it terse and
   current: when a stream's state changes, a decision is made or a thing is
   finished, update it as part of that work.
 - `projects/`: rubiks-cube, tdb, zmk-config-silakka54, FItWeBall,
@@ -39,7 +47,8 @@ Where work goes:
 
 - New throwaway work starts in `scratchpad`: a question in `spikes/`, a
   proof of concept in `poc/`, a tutorial in `labs/`. A finished lab worth
-  showing moves to the `labs` repo on GitHub; a tool used on both machines
+  showing moves to the `labs` repo on GitHub, which has no local clone
+  (don't create `~/Dev/labs`); a tool used on both machines
   or weekly gets its own repo. The steps are in the scratchpad README.
 - Public repos (`dotfiles`, `agent-skills`, `kitty-workspaces`,
   `zmk-config-silakka54`) hold finished work only, under MIT.
