@@ -13,11 +13,9 @@ config/nvim/       → ~/.config/nvim                      neovim (kickstart-bas
 config/hunk/       → ~/.config/hunk                      diff review TUI
 config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)
-config/ccstatusline/ → ~/.config/ccstatusline            Claude Code statusline
 ../kitty-workspaces/config/zmx/zmx-pick → ~/.local/bin/zmx-pick   zmx session switcher for any terminal (ssh, iPad)
 config/rootshell/  → iCloud Drive/rootshell (copied)     rootshell on the iPad (the file says how)
 config/pi/         → ~/.pi/agent/*                       pi coding agent (see below)
-claude/            → ~/.claude/*                         Claude Code settings, agents, skills
 ../agent-skills/   → ~/.agents/skills                    my skills, their own repo (install.sh clones it)
 vscode-insiders/   → ~/Library/.../Code*/User            settings, keybindings, snippets, custom CSS
 Brewfile           full machine manifest for `brew bundle`
@@ -46,14 +44,13 @@ Manual steps afterwards:
 | Step | Command |
 |------|---------|
 | GitHub auth | `gh auth login` |
-| Claude Code sign-in | `claude` (browser OAuth) |
 | SSH key | `ssh-keygen -t ed25519 -C "joshianshul98@gmail.com"` |
 
 ## pi: generated AGENTS files
 
 `config/pi/agents-md/` holds instruction fragments. `build-agents.sh`
-concatenates them into `AGENTS.md` (home), `AGENTS.work.md` (work), and
-`CLAUDE.md` — all three are **generated; never edit them directly**. The
+concatenates them into `AGENTS.md` (home) and `AGENTS.work.md` (work).
+Both are **generated; never edit them directly**. The
 repo's pre-commit hook (`githooks/`, wired by install.sh via
 `core.hooksPath`) runs `build-agents.sh --check` and fails the commit on
 drift. To change agent instructions: edit a fragment, run
@@ -70,7 +67,7 @@ git diff && git add -p && git commit && git push
 
 ## What is intentionally NOT here
 
-- **Credentials** — Claude Code and gh keep tokens in the macOS Keychain
+- **Credentials** — gh and pi keep tokens in the macOS Keychain
   or local state dirs; nothing secret is committed. `codexbar` config
   stays machine-local for the same reason.
 - **Machine-local skills** — `~/.pi/agent/skills-local/` is an extra pi
@@ -89,3 +86,10 @@ git diff && git add -p && git commit && git push
   npm/go/uv globals included. Regenerate with
   `brew bundle dump --file=Brewfile --force --no-vscode` after installing
   or removing tools.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Files taken from other projects keep their own
+notice: `config/nvim/LICENSE.md`, and the headers of
+`config/pi/extensions/background.ts`, `context-bar.ts`, `polish-chrome.ts` and
+`config/pi/lib/pi-tidy-split-diff.ts`.
