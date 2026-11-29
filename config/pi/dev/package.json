@@ -1,0 +1,8 @@
+{
+  "name": "pi-config",
+  "private": true,
+  "description": "typescript for config/pi/verify.sh. It sits in its own folder because a package.json beside the scripts changes how node loads them.",
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

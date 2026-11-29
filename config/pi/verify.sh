@@ -202,10 +202,11 @@ check "map skill tests pass" "node --test \"$HOME\"/.agents/skills/map/tests/*.t
 # node --test strips types without checking them, so a wrong tool-result shape or a
 # renamed pi export only fails at runtime, inside pi. The tsconfig is built here:
 # the pi release path carries its version, and the file list is every .ts in the
-# config. tsc comes from TSC or ~/Dev/archive/pi-lab (not installed everywhere): a missing
-# tsc is reported, not failed, so the rest of the signal stays usable.
+# config. tsc comes from TSC or config/pi/dev/node_modules (dev/package.json pins
+# typescript; `npm ci` in config/pi/dev installs it). A missing tsc fails: a type check that can skip
+# reports green on a machine where it never ran.
 echo "[types]"
-TSC="${TSC:-$HOME/Dev/archive/pi-lab/node_modules/typescript/bin/tsc}"
+TSC="${TSC:-$DOT/dev/node_modules/.bin/tsc}"
 if [ -x "$TSC" ] && [ -d "$PI_PKG" ]; then
   NM="$(cd "$PI_PKG/../.." && pwd)"
   TSCONFIG="$(mktemp "${TMPDIR:-/tmp}/pi-verify-tsconfig.XXXXXX")"
@@ -233,7 +234,7 @@ PY
   fi
   rm -f "$TSCONFIG"
 else
-  printf '  skip  tsc not found at %s (set TSC=); type check not run\n' "${TSC/#$HOME/~}"
+  bad "type check not run: no tsc at ${TSC/#$HOME/~} (run 'npm ci' in config/pi/dev, or set TSC=), or no pi package at ${PI_PKG/#$HOME/~}"
 fi
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
