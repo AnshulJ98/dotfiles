@@ -46,6 +46,9 @@ out of this context; only its digest comes back.
 - One open worker per repo: dispatch the next slice only after the last
   one is merged or rejected, because unreviewed slices stack faster than
   they can be read.
+- Prose for docs (a new page, a rewrite, a trim pass) is written by a
+  worker. Check every sentence it wrote against a source line before the
+  doc is committed.
 - Don't delegate what you can finish in fewer steps than the dispatch
   costs. Inside an auto run (its `AUTO.md` exists) that rule is off:
   every slice goes to a worker, a failed one gets a rework dispatch, and
