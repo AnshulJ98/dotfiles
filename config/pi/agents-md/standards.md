@@ -88,6 +88,10 @@ narrowest type the caller needs.
   `refactor/`; `/plan` adds `slice/` and `auto/`. Commits are
   conventional (`<type>: <description>`). Merge to the default branch
   with `--no-ff`.
+- Nothing in a repo credits an agent, ever: no `Co-Authored-By` for a
+  model, no `Claude-Session` or "Generated with" trailer, no agent as
+  commit author, no "built with" or "written by" an agent in a commit, PR,
+  README, doc or comment. Naming a tool as a fact is fine.
 - A second checkout is a worktree beside the repo, made with
   `wt switch -c <branch>` (it lands at `../<repo>.<branch>`) and removed
   with `wt remove <branch>`. Never `git worktree add`, and never a path
