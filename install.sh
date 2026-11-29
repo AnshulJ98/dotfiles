@@ -224,7 +224,7 @@ if [ -d "$AS/.git" ] && [ -d "$SKILLS" ]; then
   for s in "${ANTHROPIC_SKILLS[@]}"; do link "$AS/skills/$s" "$SKILLS/$s"; done
 fi
 
-# 6.5 ~/.pi/agent (pi coding agent) -------------------------------------------
+# 5.5 ~/.pi/agent (pi coding agent) -------------------------------------------
 git -C "$DOT" config core.hooksPath githooks
 bash "$DOT/config/pi/build-agents.sh" --check || warn "pi AGENTS files drifted from fragments — run config/pi/build-agents.sh"
 mkdir -p "$HOME/.pi/agent"
