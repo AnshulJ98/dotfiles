@@ -1,0 +1,45 @@
+#!/bin/sh
+# usage: commit-marks <message-file>
+# Refuse attribution markers in commit messages and git's effective identities.
+
+if [ "$#" -ne 1 ] || [ ! -r "$1" ]; then
+  printf 'commit-marks: expected a readable message file\n' >&2
+  exit 1
+fi
+
+COMMIT_MARKS_AUTHOR=$(git var GIT_AUTHOR_IDENT) || exit 1
+COMMIT_MARKS_COMMITTER=$(git var GIT_COMMITTER_IDENT) || exit 1
+export COMMIT_MARKS_AUTHOR COMMIT_MARKS_COMMITTER
+
+awk '
+function agent(text) {
+  text = tolower(text)
+  return text ~ /(^|[^[:alnum:]_])(claude|anthropic|openai|chatgpt|gpt|copilot|codex|gemini|cursor|devin|aider)([^[:alnum:]_]|$)/ ||
+    text ~ /noreply@(anthropic|openai)\.com/
+}
+function refuse(where, rule, text) {
+  printf "commit-marks: %s: rule %s: %s\n", where, rule, text
+  exit 1
+}
+BEGIN {
+  author = ENVIRON["COMMIT_MARKS_AUTHOR"]
+  committer = ENVIRON["COMMIT_MARKS_COMMITTER"]
+  if (agent(author))
+    refuse("GIT_AUTHOR_IDENT", "4 (agent identity)", author)
+  if (agent(committer))
+    refuse("GIT_COMMITTER_IDENT", "4 (agent identity)", committer)
+}
+/^#/ { next }
+{
+  line = tolower($0)
+  where = "line " NR
+  if (line ~ /^[[:space:]]*co-authored-by[[:space:]]*:/ && agent(line))
+    refuse(where, "1 (agent co-author)", $0)
+  if (line ~ /^[[:space:]]*claude-session[[:space:]]*:/ ||
+      line ~ /claude\.ai\/code|claude\.com\/claude-code/)
+    refuse(where, "2 (session marker)", $0)
+  if ((line ~ /^[[:space:]]*generated[[:space:]]+(with|by)[[:space:]]/ && agent(line)) ||
+      index($0, "🤖"))
+    refuse(where, "3 (generated attribution)", $0)
+}
+' <"$1" >&2
