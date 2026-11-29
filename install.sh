@@ -244,6 +244,12 @@ link "$DOT/config/pi/themes" "$HOME/.pi/agent/themes"
 active=$(basename "$(readlink "$DOT/config/themes/current")")
 link "$DOT/config/themes/$active/pi.json" "$HOME/.pi/agent/themes/current.json"
 mkdir -p "$HOME/.pi/agent/skills-local" # settings.json names it; pi does not create it
+# typescript for verify.sh's type check, pinned in config/pi/dev/package.json; pi loads none of it.
+if ! command -v npm >/dev/null 2>&1; then
+  warn "no npm — run 'npm ci' in config/pi/dev before config/pi/verify.sh"
+elif ! npm --prefix "$DOT/config/pi/dev" ci --silent; then
+  warn "npm ci failed in config/pi/dev — verify.sh's type check will fail"
+fi
 # memory.md lives in the private memory repo (dotfiles is public), synced every 10 min.
 # Personal config only: a work machine keeps a plain local ~/.pi/agent/memory.md.
 if [ "$PI_VARIANT" != home ]; then

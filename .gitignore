@@ -11,6 +11,7 @@
 # Lock files and build artifacts that shouldn't be tracked here
 node_modules/
 package-lock.json
+!config/pi/dev/package-lock.json
 bun.lock
 yarn.lock
 pnpm-lock.yaml
