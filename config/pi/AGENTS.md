@@ -354,8 +354,9 @@ Repos in `~/Dev` on the Mac:
 - `kits` (private): interview prep in `prep/`, take-homes in
   `take-homes/`.
 - `compendium` (private): where the work stands. `README.md` is the
-  board, one row per stream, and the page GitHub shows; `STREAMS.md` has a
-  resume note per stream, the open decisions and the future list; `LOG.md`
+  board, one row per stream, and the page GitHub shows; `STREAMS.md` has
+  three lines per stream, the open decisions and the future list, and links
+  into `streams/`, one file per stream with its resume note and detail; `LOG.md`
   has one dated line per finished thing, with a receipt. Keep it terse and
   current: when a stream's state changes, a decision is made or a thing is
   finished, update it as part of that work.
