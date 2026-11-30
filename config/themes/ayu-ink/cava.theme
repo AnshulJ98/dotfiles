@@ -1,15 +1,14 @@
-# ayu-ink: cava colours. The bar gradient runs bottom to top through kitty.conf's
-# color6 14 4 12 5 13 1 9; the background is the terminal's own.
+# ayu-ink: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
 [color]
 background = default
-foreground = '#95e6cb'
+foreground = '#59c2ff'
 gradient = 1
-gradient_count = 8
-gradient_color_1 = '#95e6cb'
-gradient_color_2 = '#96f4d5'
-gradient_color_3 = '#59c2ff'
-gradient_color_4 = '#68c8ff'
-gradient_color_5 = '#d2a6ff'
-gradient_color_6 = '#d8b3ff'
-gradient_color_7 = '#f07178'
-gradient_color_8 = '#ff7179'
+gradient_count = 7
+gradient_color_1 = '#284c61'
+gradient_color_2 = '#33617b'
+gradient_color_3 = '#3d7596'
+gradient_color_4 = '#488ab0'
+gradient_color_5 = '#539fca'
+gradient_color_6 = '#5db3e5'
+gradient_color_7 = '#68c8ff'

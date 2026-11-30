@@ -499,12 +499,15 @@ class ThemeTests(unittest.TestCase):
                     plistlib.load(stream)
                 json.loads((theme / "pi.json").read_text())
 
-    def test_cava_gradient_follows_the_kitty_palette(self):
+    def test_cava_gradient_shades_the_kitty_accent(self):
+        def rgb(color):
+            return [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+
         for name in NAMES:
             with self.subTest(name=name):
-                palette = dict(
+                kitty = dict(
                     re.findall(
-                        r"(?m)^color(\d+)\s+(#\w{6})",
+                        r"(?m)^(color\d+|background)\s+(#\w{6})",
                         (ROOT / name / "kitty.conf").read_text(),
                     )
                 )
@@ -512,9 +515,14 @@ class ThemeTests(unittest.TestCase):
                     r"(?m)^gradient_color_\d+ = '(#\w{6})'",
                     (ROOT / name / "cava.theme").read_text(),
                 )
-                order = ("6", "14", "4", "12", "5", "13", "1", "9")
-                expected = [palette[i].lower() for i in order]
-                self.assertEqual(gradient, expected)
+                # cava counts at most 7 gradient colours and ignores the rest.
+                self.assertEqual(len(gradient), 7)
+                self.assertEqual(gradient[-1], kitty["color12"].lower())
+                bottom = [
+                    round(b * 0.65 + a * 0.35)
+                    for a, b in zip(rgb(kitty["color4"]), rgb(kitty["background"]))
+                ]
+                self.assertEqual(rgb(gradient[0]), bottom)
 
     def test_all_theme_files_resolve(self):
         files = (

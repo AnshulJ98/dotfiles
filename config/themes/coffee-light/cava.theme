@@ -1,15 +1,14 @@
-# coffee-light: cava colours. The bar gradient runs bottom to top through kitty.conf's
-# color6 14 4 12 5 13 1 9; the background is the terminal's own.
+# coffee-light: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
 [color]
 background = default
-foreground = '#027974'
+foreground = '#0879a5'
 gradient = 1
-gradient_count = 8
-gradient_color_1 = '#027974'
-gradient_color_2 = '#0c736f'
-gradient_color_3 = '#0879a5'
-gradient_color_4 = '#07769f'
-gradient_color_5 = '#c44b87'
-gradient_color_6 = '#c54885'
-gradient_color_7 = '#d04a47'
-gradient_color_8 = '#d04a47'
+gradient_count = 7
+gradient_color_1 = '#a5c9d4'
+gradient_color_2 = '#8bbbcb'
+gradient_color_3 = '#70adc2'
+gradient_color_4 = '#56a0ba'
+gradient_color_5 = '#3c92b1'
+gradient_color_6 = '#2184a8'
+gradient_color_7 = '#07769f'

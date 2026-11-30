@@ -1,15 +1,14 @@
-# void-neutral: cava colours. The bar gradient runs bottom to top through kitty.conf's
-# color6 14 4 12 5 13 1 9; the background is the terminal's own.
+# void-neutral: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
 [color]
 background = default
-foreground = '#22d3b1'
+foreground = '#7fd7f5'
 gradient = 1
-gradient_count = 8
-gradient_color_1 = '#22d3b1'
-gradient_color_2 = '#0ff5c9'
-gradient_color_3 = '#7fd7f5'
-gradient_color_4 = '#84e0ff'
-gradient_color_5 = '#e4a3df'
-gradient_color_6 = '#f2a4ec'
-gradient_color_7 = '#ff7b68'
-gradient_color_8 = '#ff7a69'
+gradient_count = 7
+gradient_color_1 = '#405f69'
+gradient_color_2 = '#4b7582'
+gradient_color_3 = '#578a9b'
+gradient_color_4 = '#62a0b4'
+gradient_color_5 = '#6db5cd'
+gradient_color_6 = '#79cbe6'
+gradient_color_7 = '#84e0ff'
