@@ -48,8 +48,6 @@ brew "bundletool"
 brew "cava"
 # Console Bonsai is a bonsai tree generator, written in C using ncurses
 brew "cbonsai"
-# Console Matrix
-brew "cmatrix"
 # GNU File, Shell, and Text utilities
 brew "coreutils"
 # Apjanke's fork of the classic cowsay project
