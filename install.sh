@@ -51,8 +51,6 @@ fi
 # LibreOffice, pandoc and the npm packages come from the Brewfile / linux-tools.sh.
 if command -v uv >/dev/null 2>&1; then
   uv tool list 2>/dev/null | grep -q '^markitdown ' || uv tool install -q 'markitdown[all]'
-  # PyPI's "unimatrix" is an unrelated package with no executable; install from GitHub.
-  uv tool list 2>/dev/null | grep -q '^unimatrix ' || uv tool install -q git+https://github.com/will8211/unimatrix
 fi
 # pipes-rs is not in Homebrew.
 command -v cargo >/dev/null 2>&1 && ! command -v pipes-rs >/dev/null 2>&1 &&
