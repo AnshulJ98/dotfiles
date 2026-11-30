@@ -44,6 +44,8 @@ brew "btop"
 brew "openjdk"
 # Command-line tool to manipulate Android App Bundles
 brew "bundletool"
+# Console-based Audio Visualizer for ALSA
+brew "cava"
 # GNU File, Shell, and Text utilities
 brew "coreutils"
 # Apjanke's fork of the classic cowsay project
