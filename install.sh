@@ -51,7 +51,12 @@ fi
 # LibreOffice, pandoc and the npm packages come from the Brewfile / linux-tools.sh.
 if command -v uv >/dev/null 2>&1; then
   uv tool list 2>/dev/null | grep -q '^markitdown ' || uv tool install -q 'markitdown[all]'
+  # PyPI's "unimatrix" is an unrelated package with no executable; install from GitHub.
+  uv tool list 2>/dev/null | grep -q '^unimatrix ' || uv tool install -q git+https://github.com/will8211/unimatrix
 fi
+# pipes-rs is not in Homebrew.
+command -v cargo >/dev/null 2>&1 && ! command -v pipes-rs >/dev/null 2>&1 &&
+  { cargo install -q --locked --git https://github.com/lhvy/pipes-rs || warn "pipes-rs install failed"; }
 python3 -m pip install --user --break-system-packages -q \
   python-pptx python-docx openpyxl pypdf pdfplumber reportlab defusedxml lxml Pillow pandas &&
   ok "office skill python libs" || warn "office skill python libs failed"
@@ -133,6 +138,7 @@ mkdir -p "$HOME/.config/btop/themes"
 ln -sfn "$HOME/.config/themes/current/btop.theme" "$HOME/.config/btop/themes/current.theme"
 link "$DOT/config/imagemagick" "$HOME/.config/ImageMagick"
 link "$DOT/config/cava/config" "$HOME/.config/cava/config"
+link "$DOT/config/fastfetch" "$HOME/.config/fastfetch"
 mkdir -p "$HOME/.config/cava/themes"
 ln -sfn "$HOME/.config/themes/current/cava.theme" "$HOME/.config/cava/themes/current"
 # Git hooks guarding auto runs: home/.gitconfig's init.templateDir points at the template,
