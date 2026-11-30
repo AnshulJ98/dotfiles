@@ -1,0 +1,15 @@
+# midnightvoid: cava colours. The bar gradient runs bottom to top through kitty.conf's
+# color6 14 4 12 5 13 1 9; the background is the terminal's own.
+[color]
+background = default
+foreground = '#22d3b1'
+gradient = 1
+gradient_count = 8
+gradient_color_1 = '#22d3b1'
+gradient_color_2 = '#00f5c6'
+gradient_color_3 = '#7fd7f5'
+gradient_color_4 = '#75dcff'
+gradient_color_5 = '#e4a3df'
+gradient_color_6 = '#f691ee'
+gradient_color_7 = '#fd604f'
+gradient_color_8 = '#ff5e4d'

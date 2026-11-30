@@ -88,7 +88,9 @@
 #  in graphic mode. It only support the 3000 series graphical VFDs for now.
 #
 # 'sdl' uses the Simple DirectMedia Layer to render in a graphical context.
- method = ncurses
+# noncurses writes truecolor escapes; ncurses rewrites the terminal's palette slots 16+ and
+# rendered every bar in one colour in kitty.
+ method = noncurses
 
 # Orientation of the visualization. Can be 'bottom', 'top', 'left' or 'right'.
 # Default is 'bottom'. Other orientations are only supported on sdl and ncruses
@@ -147,24 +149,9 @@
 ; background = default
 ; foreground = default
 
-# SDL only support hex code colors, these are the default:
- background = '#111111'
- foreground = '#33cccc'
-
-
-# Gradient mode, only hex defined colors are supported,
-# background must also be defined in hex or remain commented out. 1 = on, 0 = off.
-# You can define as many as 8 different colors. They range from bottom to top of screen
-gradient = 1
-gradient_count = 8
-gradient_color_1 = '#94e2d5'
-gradient_color_2 = '#89dceb'
-gradient_color_3 = '#74c7ec'
-gradient_color_4 = '#89b4fa'
-gradient_color_5 = '#cba6f7'
-gradient_color_6 = '#f5c2e7'
-gradient_color_7 = '#eba0ac'
-gradient_color_8 = '#f38ba8'
+# Colours come from the shared theme: themes/current links to config/themes/current/cava.theme
+# in dotfiles, and the theme switcher sends cava SIGUSR2 to reload them.
+ theme = 'current'
 
 
 

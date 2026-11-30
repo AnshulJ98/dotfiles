@@ -1,0 +1,15 @@
+# coffee-sky: cava colours. The bar gradient runs bottom to top through kitty.conf's
+# color6 14 4 12 5 13 1 9; the background is the terminal's own.
+[color]
+background = default
+foreground = '#6eddd6'
+gradient = 1
+gradient_count = 8
+gradient_color_1 = '#6eddd6'
+gradient_color_2 = '#6af0e8'
+gradient_color_3 = '#7ac2e8'
+gradient_color_4 = '#84cdf3'
+gradient_color_5 = '#e480ad'
+gradient_color_6 = '#f57fb4'
+gradient_color_7 = '#fe7069'
+gradient_color_8 = '#ff7069'

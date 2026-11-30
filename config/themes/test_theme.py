@@ -350,6 +350,7 @@ class ThemeTests(unittest.TestCase):
                 self.assertTrue((self.themes / name / "kitty.conf").is_file())
         calls = (self.base / "apps.log").read_text()
         self.assertIn("bat cache --build", calls)
+        self.assertIn("pkill -USR2 -x cava", calls)
 
     def test_rejects_invalid_name_and_extra_arguments_without_changes(self):
         # A real sibling directory containing a kitty.conf must not be sourceable.
@@ -498,6 +499,23 @@ class ThemeTests(unittest.TestCase):
                     plistlib.load(stream)
                 json.loads((theme / "pi.json").read_text())
 
+    def test_cava_gradient_follows_the_kitty_palette(self):
+        for name in NAMES:
+            with self.subTest(name=name):
+                palette = dict(
+                    re.findall(
+                        r"(?m)^color(\d+)\s+(#\w{6})",
+                        (ROOT / name / "kitty.conf").read_text(),
+                    )
+                )
+                gradient = re.findall(
+                    r"(?m)^gradient_color_\d+ = '(#\w{6})'",
+                    (ROOT / name / "cava.theme").read_text(),
+                )
+                order = ("6", "14", "4", "12", "5", "13", "1", "9")
+                expected = [palette[i].lower() for i in order]
+                self.assertEqual(gradient, expected)
+
     def test_all_theme_files_resolve(self):
         files = (
             "kitty.conf",
@@ -512,6 +530,7 @@ class ThemeTests(unittest.TestCase):
             "marta.ettyTheme",
             "colors.sh",
             "btop.theme",
+            "cava.theme",
         )
         for name in NAMES:
             for file in files:

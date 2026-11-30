@@ -21,7 +21,7 @@ With a name, switch the shared theme and reload supported apps.
 
 Example: theme void-ink
 
-Reloads kitty, nvim, JankyBorders and Vicinae; rebuilds bat's cache.
+Reloads kitty, nvim, JankyBorders, Vicinae and cava; rebuilds bat's cache.
 Restart yazi, lazygit, hunk, btop and Marta. In pi, run /reload.
 Open a new shell after first installation for shell and lazygit settings.
 EOF
@@ -70,6 +70,7 @@ ln -sfn "$T/$name/pi.json" "$HOME/.pi/agent/themes/current.json"
 
 warn() { echo "theme: $*" >&2; }
 pkill -USR1 -x kitty || true # kitty reloads its config on SIGUSR1; no process is fine.
+pkill -USR2 -x cava || true  # cava reloads its colours on SIGUSR2.
 . "$T/$name/colors.sh"
 if pgrep -x borders >/dev/null; then
   borders active_color="$BORDER_ACTIVE" inactive_color="$BORDER_INACTIVE" || warn "borders did not reload"

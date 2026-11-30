@@ -133,6 +133,8 @@ mkdir -p "$HOME/.config/btop/themes"
 ln -sfn "$HOME/.config/themes/current/btop.theme" "$HOME/.config/btop/themes/current.theme"
 link "$DOT/config/imagemagick" "$HOME/.config/ImageMagick"
 link "$DOT/config/cava/config" "$HOME/.config/cava/config"
+mkdir -p "$HOME/.config/cava/themes"
+ln -sfn "$HOME/.config/themes/current/cava.theme" "$HOME/.config/cava/themes/current"
 # Git hooks guarding auto runs: home/.gitconfig's init.templateDir points at the template,
 # husky repos source the init.sh. Existing repos need: git-hooks-install <repo>...
 link "$DOT/config/git/template" "$HOME/.config/git/template"
