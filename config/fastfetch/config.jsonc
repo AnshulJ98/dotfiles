@@ -1,0 +1,36 @@
+// Base from `fastfetch --gen-config` (2.72.0). Colours are ANSI names, so they follow the
+// kitty palette of the current theme (config/themes) with no per-theme file.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "display": {
+    "separator": "  ",
+    "color": {
+      "keys": "cyan",
+      "title": "yellow",
+      "separator": "bright_black",
+    },
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "wm",
+    "terminal",
+    "terminalfont",
+    "cpu",
+    "gpu",
+    "memory",
+    "swap",
+    "disk",
+    "localip",
+    "battery",
+    "break",
+    "colors",
+  ],
+}

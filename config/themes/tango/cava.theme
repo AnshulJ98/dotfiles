@@ -1,0 +1,14 @@
+# tango: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
+[color]
+background = default
+foreground = '#70a3e7'
+gradient = 1
+gradient_count = 7
+gradient_color_1 = '#394b63'
+gradient_color_2 = '#435a76'
+gradient_color_3 = '#4e6989'
+gradient_color_4 = '#58789c'
+gradient_color_5 = '#6286ae'
+gradient_color_6 = '#6d95c1'
+gradient_color_7 = '#77a4d4'

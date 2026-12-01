@@ -350,6 +350,7 @@ class ThemeTests(unittest.TestCase):
                 self.assertTrue((self.themes / name / "kitty.conf").is_file())
         calls = (self.base / "apps.log").read_text()
         self.assertIn("bat cache --build", calls)
+        self.assertIn("pkill -USR2 -x cava", calls)
 
     def test_rejects_invalid_name_and_extra_arguments_without_changes(self):
         # A real sibling directory containing a kitty.conf must not be sourceable.
@@ -498,6 +499,31 @@ class ThemeTests(unittest.TestCase):
                     plistlib.load(stream)
                 json.loads((theme / "pi.json").read_text())
 
+    def test_cava_gradient_shades_the_kitty_accent(self):
+        def rgb(color):
+            return [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+
+        for name in NAMES:
+            with self.subTest(name=name):
+                kitty = dict(
+                    re.findall(
+                        r"(?m)^(color\d+|background)\s+(#\w{6})",
+                        (ROOT / name / "kitty.conf").read_text(),
+                    )
+                )
+                gradient = re.findall(
+                    r"(?m)^gradient_color_\d+ = '(#\w{6})'",
+                    (ROOT / name / "cava.theme").read_text(),
+                )
+                # cava counts at most 7 gradient colours and ignores the rest.
+                self.assertEqual(len(gradient), 7)
+                self.assertEqual(gradient[-1], kitty["color12"].lower())
+                bottom = [
+                    round(b * 0.65 + a * 0.35)
+                    for a, b in zip(rgb(kitty["color4"]), rgb(kitty["background"]))
+                ]
+                self.assertEqual(rgb(gradient[0]), bottom)
+
     def test_all_theme_files_resolve(self):
         files = (
             "kitty.conf",
@@ -512,6 +538,7 @@ class ThemeTests(unittest.TestCase):
             "marta.ettyTheme",
             "colors.sh",
             "btop.theme",
+            "cava.theme",
         )
         for name in NAMES:
             for file in files:

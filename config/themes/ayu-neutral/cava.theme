@@ -1,0 +1,14 @@
+# ayu-neutral: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
+[color]
+background = default
+foreground = '#59c2ff'
+gradient = 1
+gradient_count = 7
+gradient_color_1 = '#31556a'
+gradient_color_2 = '#3a6883'
+gradient_color_3 = '#437b9c'
+gradient_color_4 = '#4d8fb5'
+gradient_color_5 = '#56a2cd'
+gradient_color_6 = '#5fb5e6'
+gradient_color_7 = '#68c8ff'

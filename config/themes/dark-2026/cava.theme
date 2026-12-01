@@ -1,0 +1,14 @@
+# dark-2026: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
+[color]
+background = default
+foreground = '#79c0ff'
+gradient = 1
+gradient_count = 7
+gradient_color_1 = '#365066'
+gradient_color_2 = '#496680'
+gradient_color_3 = '#5b7d99'
+gradient_color_4 = '#6e93b3'
+gradient_color_5 = '#80a9cc'
+gradient_color_6 = '#93c0e6'
+gradient_color_7 = '#a5d6ff'

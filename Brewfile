@@ -44,6 +44,10 @@ brew "btop"
 brew "openjdk"
 # Command-line tool to manipulate Android App Bundles
 brew "bundletool"
+# Console-based Audio Visualizer for ALSA
+brew "cava"
+# Console Bonsai is a bonsai tree generator, written in C using ncurses
+brew "cbonsai"
 # GNU File, Shell, and Text utilities
 brew "coreutils"
 # Apjanke's fork of the classic cowsay project
@@ -94,6 +98,8 @@ brew "imagemagick"
 brew "iniparser"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Lava lamp simulation using metaballs in the terminal
+brew "lavat"
 # Simple terminal UI for git commands
 brew "lazygit"
 # Syntax-highlighting pager for git, used by lazygit's diff renderers
@@ -130,8 +136,6 @@ brew "nvm"
 brew "osx-cpu-temp"
 # Document converter (docx skill reads .docx with it)
 brew "pandoc"
-# Animated pipes terminal screensaver
-brew "pipes-sh"
 # Execute binaries from Python packages in isolated environments
 brew "pipx"
 # Package compiler and linker metadata toolkit

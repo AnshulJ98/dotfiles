@@ -1,0 +1,14 @@
+# midnightvoid: cava colours. One accent shaded bottom to top: kitty.conf's color4 at 35% over the
+# background, rising to color12. cava reads at most 7 gradient colours.
+[color]
+background = default
+foreground = '#7fd7f5'
+gradient = 1
+gradient_count = 7
+gradient_color_1 = '#3a5f6f'
+gradient_color_2 = '#447487'
+gradient_color_3 = '#4e899f'
+gradient_color_4 = '#589eb7'
+gradient_color_5 = '#61b2cf'
+gradient_color_6 = '#6bc7e7'
+gradient_color_7 = '#75dcff'
