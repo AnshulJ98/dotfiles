@@ -59,7 +59,8 @@ splits.setup {
   multiplexer_integration = false,
 }
 for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
-  vim.keymap.set('n', '<C-' .. key .. '>', splits['move_cursor_' .. dir], { desc = 'Focus window ' .. dir })
+  -- Terminal mode too, in every terminal: the shell loses <C-h/j/k/l>.
+  vim.keymap.set({ 'n', 't' }, '<C-' .. key .. '>', splits['move_cursor_' .. dir], { desc = 'Focus window ' .. dir })
   vim.keymap.set('n', '<leader>w' .. key, splits['resize_' .. dir], { desc = 'Resize ' .. dir })
   vim.keymap.set('n', '<leader>ws' .. key, splits['swap_buf_' .. dir], { desc = 'Swap buffer ' .. dir })
 end

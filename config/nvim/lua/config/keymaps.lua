@@ -47,6 +47,10 @@ vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' }
 vim.keymap.set({ 'n', 'x' }, '<S-PageUp>', '<C-u>', { desc = 'Half page up' })
 vim.keymap.set({ 'n', 'x' }, '<S-PageDown>', '<C-d>', { desc = 'Half page down' })
 
+-- Shift a selection and keep it selected, so the next > or < shifts it again.
+vim.keymap.set('x', '>', '>gv', { desc = 'Indent selection' })
+vim.keymap.set('x', '<', '<gv', { desc = 'Dedent selection' })
+
 -- Terminals live in config/terminal.lua: a plain shell and nvim-dap's
 -- integrated terminal, both in a split below the code, both toggled from any
 -- mode so neither costs a mode change first.
