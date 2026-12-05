@@ -49,14 +49,13 @@ require('which-key').setup {
 -- Alt+hjkl is owned by AeroSpace and Ctrl+Shift+h by kitty-scrollback, so
 -- resize sits under <leader>w; <leader>wr opens which-key's Hydra mode so
 -- hjkl can be tapped repeatedly until <Esc>.
-vim.pack.add { 'https://github.com/smart-splits-nvim/smart-splits.nvim' }
+-- v3 ships no multiplexer backends and detects none, so navigation stays
+-- inside nvim; kitty panes keep their own keys.
+vim.pack.add { { src = 'https://github.com/smart-splits-nvim/smart-splits.nvim', version = vim.version.range '3' } }
 local splits = require 'smart-splits'
 splits.setup {
-  default_amount = 3,
-  at_edge = 'stop',
-  -- kitty is auto-detected via $KITTY_LISTEN_ON, but the kittens are not
-  -- installed; without this every edge move would shell out and fail.
-  multiplexer_integration = false,
+  resize = { amount = 3 },
+  move = { at_edge = 'stop' },
 }
 for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
   -- Terminal mode too, in every terminal: the shell loses <C-h/j/k/l>.
