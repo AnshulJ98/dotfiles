@@ -61,7 +61,16 @@ for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
   -- Insert and terminal mode too. Insert loses backspace on <C-h>, a new
   -- line on <C-j> and digraphs on <C-k> (blink's signature toggle there is
   -- off, config.completion); the shell in a terminal loses all four.
-  vim.keymap.set({ 'n', 'i', 't' }, '<C-' .. key .. '>', splits['move_cursor_' .. dir], { desc = 'Focus window ' .. dir })
+  local lhs, move = '<C-' .. key .. '>', splits['move_cursor_' .. dir]
+  vim.keymap.set({ 'n', 't' }, lhs, move, { desc = 'Focus window ' .. dir })
+  -- Typing in a float (a picker's prompt) keeps the key: moving focus out of
+  -- Telescope's prompt closed the picker on <C-h>. An expr mapping may not
+  -- change windows (textlock), so the move is scheduled.
+  vim.keymap.set('i', lhs, function()
+    if vim.api.nvim_win_get_config(0).relative ~= '' then return lhs end
+    vim.schedule(move)
+    return ''
+  end, { expr = true, desc = 'Focus window ' .. dir })
   vim.keymap.set('n', '<leader>w' .. key, splits['resize_' .. dir], { desc = 'Resize ' .. dir })
   vim.keymap.set('n', '<leader>ws' .. key, splits['swap_buf_' .. dir], { desc = 'Swap buffer ' .. dir })
 end
