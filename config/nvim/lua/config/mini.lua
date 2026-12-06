@@ -72,15 +72,10 @@ statusline.setup { use_icons = true }
 ---@diagnostic disable-next-line: duplicate-set-field
 statusline.section_location = function() return '%2l:%-2v %P' end
 
--- `parent/file` instead of the full path: a hashed checkout directory pushed
--- the name off the line. Special buffers (terminal, panels) keep their name.
+-- A file's name is on its split and its tab (config.buffer_bar), so only
+-- special buffers (terminal, panels), which get neither, are named here.
 ---@diagnostic disable-next-line: duplicate-set-field
-statusline.section_filename = function()
-  if vim.bo.buftype ~= '' then return '%t%( %M%)' end
-  local name = vim.api.nvim_buf_get_name(0)
-  if name == '' then return '[No Name]%( %M%)' end
-  return vim.fn.fnamemodify(name, ':h:t') .. '/' .. vim.fn.fnamemodify(name, ':t') .. '%( %M%R%)'
-end
+statusline.section_filename = function() return vim.bo.buftype ~= '' and '%t%( %M%)' or '%( %R%)' end
 
 -- Attached LSP client names, then the debugger's state (`Stopped at line
 -- 16`, `Running`) while a session exists. dap.status() keeps returning the

@@ -58,8 +58,10 @@ splits.setup {
   move = { at_edge = 'stop' },
 }
 for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
-  -- Terminal mode too, in every terminal: the shell loses <C-h/j/k/l>.
-  vim.keymap.set({ 'n', 't' }, '<C-' .. key .. '>', splits['move_cursor_' .. dir], { desc = 'Focus window ' .. dir })
+  -- Insert and terminal mode too. Insert loses backspace on <C-h>, a new
+  -- line on <C-j> and digraphs on <C-k> (blink's signature toggle there is
+  -- off, config.completion); the shell in a terminal loses all four.
+  vim.keymap.set({ 'n', 'i', 't' }, '<C-' .. key .. '>', splits['move_cursor_' .. dir], { desc = 'Focus window ' .. dir })
   vim.keymap.set('n', '<leader>w' .. key, splits['resize_' .. dir], { desc = 'Resize ' .. dir })
   vim.keymap.set('n', '<leader>ws' .. key, splits['swap_buf_' .. dir], { desc = 'Swap buffer ' .. dir })
 end
@@ -69,36 +71,17 @@ vim.keymap.set('n', '<leader>wv', '<C-w>v', { desc = 'Split right' })
 vim.keymap.set('n', '<leader>w-', '<C-w>s', { desc = 'Split below' })
 vim.keymap.set('n', '<leader>wq', '<C-w>q', { desc = 'Close window' })
 vim.keymap.set('n', '<leader>wo', '<C-w>o', { desc = 'Close [O]ther windows' })
--- Zoom opens the buffer in a full-screen float and closes it on the second
--- press, so the splits underneath keep their sizes.
-vim.keymap.set('n', '<leader>wz', function() require('mini.misc').zoom() end, { desc = '[Z]oom window (toggle)' })
+-- Zoom opens the buffer alone in a new tab page and closes that page on the
+-- second press, so the splits underneath keep their sizes. A tab page keeps
+-- the top row, the split's name and the status line, which mini.misc's
+-- full-screen float covered.
+vim.keymap.set('n', '<leader>wz', function()
+  if vim.t.zoomed and #vim.api.nvim_list_tabpages() > 1 then return vim.cmd.tabclose() end
+  vim.cmd 'tab split'
+  vim.t.zoomed = true
+end, { desc = '[Z]oom window (toggle)' })
 vim.keymap.set('n', '<leader>wr', function() require('which-key').show { keys = '<leader>w', loop = true } end, { desc = '[R]esize mode' })
 vim.keymap.set('n', '<leader>?', '<Cmd>WhichKey<CR>', { desc = '[?] All keymaps' })
-
--- One label per tab page: the focused file's name. The default tabline
--- shortened whole paths.
-local function tab_label(tab)
-  local modified = false
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-    modified = modified or vim.bo[vim.api.nvim_win_get_buf(win)].modified
-  end
-  local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(vim.api.nvim_tabpage_get_win(tab)))
-  local label = name == '' and '[No Name]' or vim.fn.fnamemodify(name, ':t')
-  return label:gsub('%%', '%%%%') .. (modified and ' +' or '')
-end
-
---- Renders 'tabline': clickable tabs labelled by file name.
----@return string
-function _G.Tabline()
-  local current = vim.api.nvim_get_current_tabpage()
-  local parts = {}
-  for index, tab in ipairs(vim.api.nvim_list_tabpages()) do
-    local hl = tab == current and '%#TabLineSel#' or '%#TabLine#'
-    parts[#parts + 1] = ('%s%%%dT %s '):format(hl, index, tab_label(tab))
-  end
-  return table.concat(parts) .. '%#TabLineFill#%T'
-end
-vim.o.tabline = '%!v:lua.Tabline()'
 
 -- Fold arrows between the line numbers and the text, as in VS Code. The
 -- built-in 'foldcolumn' prints the nesting level (`2`, `3`) on every line of a
