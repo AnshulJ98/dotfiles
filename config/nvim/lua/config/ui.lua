@@ -83,11 +83,19 @@ vim.keymap.set('n', '<leader>wo', '<C-w>o', { desc = 'Close [O]ther windows' })
 -- Zoom opens the buffer alone in a new tab page and closes that page on the
 -- second press, so the splits underneath keep their sizes. A tab page keeps
 -- the split's name and the status line, which mini.misc's full-screen float
--- covered.
+-- covered. The status line (config.statusline) and the tab's label say ZOOM.
 vim.keymap.set('n', '<leader>wz', function()
-  if vim.t.zoomed and #vim.api.nvim_list_tabpages() > 1 then return vim.cmd.tabclose() end
+  local origin = vim.t.zoomed
+  if origin then
+    vim.t.zoomed = nil
+    if #vim.api.nvim_list_tabpages() > 1 then vim.cmd.tabclose() end
+    -- :tabclose goes to the tab page on the right, not the one zoomed from.
+    if vim.api.nvim_tabpage_is_valid(origin) then vim.api.nvim_set_current_tabpage(origin) end
+    return
+  end
+  origin = vim.api.nvim_get_current_tabpage()
   vim.cmd 'tab split'
-  vim.t.zoomed = true
+  vim.t.zoomed = origin
 end, { desc = '[Z]oom window (toggle)' })
 vim.keymap.set('n', '<leader>wr', function() require('which-key').show { keys = '<leader>w', loop = true } end, { desc = '[R]esize mode' })
 vim.keymap.set('n', '<leader>?', '<Cmd>WhichKey<CR>', { desc = '[?] All keymaps' })
@@ -101,7 +109,8 @@ local function tab_label(tab)
   end
   local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(vim.api.nvim_tabpage_get_win(tab)))
   local label = name == '' and '[No Name]' or vim.fn.fnamemodify(name, ':t')
-  return label:gsub('%%', '%%%%') .. (modified and ' +' or '')
+  -- <leader>wz opens the same file in a second tab page; say which one it is.
+  return label:gsub('%%', '%%%%') .. (modified and ' +' or '') .. (vim.t[tab].zoomed and ' (zoom)' or '')
 end
 
 --- Renders 'tabline': clickable tabs labelled by file name.

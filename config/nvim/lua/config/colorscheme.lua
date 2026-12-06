@@ -107,13 +107,12 @@ require('bearded').setup {
       set('DiagnosticUnderline' .. level, { sp = color, undercurl = true })
     end
     -- mini.statusline links the mode blocks to Cursor and the Diff groups,
-    -- here a light block with no foreground and four faint backgrounds, and
-    -- the file name to StatusLineNC, the comment colour. Dark text on the
-    -- mode's accent, as VS Code's status bar does it.
+    -- here a light block with no foreground and four faint backgrounds. Dark
+    -- text on the mode's accent, as VS Code's status bar does it. The other
+    -- blocks' colours are derived from these (config.statusline).
     for mode, color in pairs { Normal = c.blue, Insert = c.green, Visual = c.purple, Replace = c.red, Command = c.orange, Other = c.pink } do
       set('MiniStatuslineMode' .. mode, { fg = ui.uibackgroundalt, bg = color, bold = true })
     end
-    set('MiniStatuslineFilename', { fg = ui.default, bg = ui.uibackgroundalt })
     -- Per-level heading bands were already in this file (arc hex). Same six roles,
     -- now from the active flavor. Heading text in a plain buffer stays Bearded yellow
     -- (@markup.heading); render-markdown applies HnBg (priority 4096) on the line.
