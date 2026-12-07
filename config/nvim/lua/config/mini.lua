@@ -40,6 +40,12 @@ require('mini.ai').setup {
 
 require('mini.surround').setup()
 
+-- :bdelete also closes the buffer's window; this keeps the window and the
+-- split layout, showing the alternate buffer there instead. <leader>b is the
+-- breakpoint toggle, so a <leader>b… key would make it wait for a second key.
+require('mini.bufremove').setup()
+vim.keymap.set('n', '<leader>c', function() MiniBufremove.delete() end, { desc = '[C]lose buffer, keep the window' })
+
 local files = require 'mini.files'
 files.setup()
 vim.keymap.set('n', '\\', function()
