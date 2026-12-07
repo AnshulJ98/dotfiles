@@ -13,6 +13,39 @@ local HEIGHT = 15
 -- the terminal is not maximized.
 local unmaximized = {}
 
+-- Height and maximized state a terminal had when it was hidden, keyed by
+-- buffer, so the next toggle reopens it the way it was left.
+local hidden_as = {}
+
+-- Whether each terminal buffer was last left in terminal mode, as toggleterm's
+-- persist_mode does: coming back resumes typing, but a terminal left in normal
+-- mode to read its scrollback stays there. Covers every terminal, :terminal
+-- splits included. Absent until the buffer has been left once.
+local left_typing = {}
+local resume = vim.api.nvim_create_augroup('terminal-mode-resume', { clear = true })
+vim.api.nvim_create_autocmd('WinLeave', {
+  group = resume,
+  callback = function(args)
+    if vim.bo[args.buf].buftype == 'terminal' then left_typing[args.buf] = vim.api.nvim_get_mode().mode == 't' end
+  end,
+})
+vim.api.nvim_create_autocmd('WinEnter', {
+  group = resume,
+  callback = function()
+    if left_typing[vim.api.nvim_get_current_buf()] then vim.cmd.startinsert() end
+  end,
+})
+vim.api.nvim_create_autocmd('BufWipeout', {
+  group = resume,
+  callback = function(args) left_typing[args.buf] = nil end,
+})
+
+-- A terminal opens ready to type unless it was left in normal mode.
+---@param buf integer
+local function enter_mode(buf)
+  if left_typing[buf] ~= false then vim.cmd.startinsert() end
+end
+
 ---@param buf integer?
 ---@return integer? window
 local function window_for(buf)
@@ -43,7 +76,8 @@ end
 ---@param enter boolean
 ---@return integer window
 local function open_below(buf, enter)
-  local win = vim.api.nvim_open_win(buf, enter, { split = 'below', win = code_window(), height = HEIGHT })
+  local last = hidden_as[buf]
+  local win = vim.api.nvim_open_win(buf, enter, { split = 'below', win = code_window(), height = last and last.height or HEIGHT })
   local wo = vim.wo[win][0]
   wo.number = false
   wo.relativenumber = false
@@ -51,7 +85,13 @@ local function open_below(buf, enter)
   -- The split inherits the code window's treesitter foldexpr, which would then
   -- run per line on every terminal redraw against a buffer with no parser.
   wo.foldmethod = 'manual'
-  unmaximized[buf] = nil
+  -- Keeps 'equalalways' from resizing the terminal when another split opens or
+  -- closes; explicit resizes still apply.
+  wo.winfixheight = true
+  unmaximized[buf] = last and last.unmaximized
+  -- The column may have changed height while hidden, so fill it again rather
+  -- than trust the stored height.
+  if unmaximized[buf] then vim.api.nvim_win_call(win, function() vim.cmd 'wincmd _' end) end
   return win
 end
 
@@ -72,6 +112,8 @@ local function hide(win)
     vim.notify('The terminal is the only window', vim.log.levels.WARN)
     return
   end
+  local buf = vim.api.nvim_win_get_buf(win)
+  hidden_as[buf] = { height = vim.api.nvim_win_get_height(win), unmaximized = unmaximized[buf] }
   vim.api.nvim_win_hide(win)
 end
 
@@ -89,6 +131,7 @@ local function shell_terminal()
         vim.schedule(function()
           if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
           unmaximized[buf] = nil
+          hidden_as[buf] = nil
           if shell_buf == buf then shell_buf = nil end
         end)
       end,
@@ -118,8 +161,9 @@ end
 function M.toggle_shell()
   local win = window_for(shell_buf)
   if win then return hide(win) end
-  open_below(shell_terminal(), true)
-  vim.cmd.startinsert()
+  local buf = shell_terminal()
+  open_below(buf, true)
+  enter_mode(buf)
 end
 
 --- Show or hide nvim-dap's integrated terminal.
@@ -132,7 +176,7 @@ function M.toggle_debug()
   local win = window_for(buf)
   if win then return hide(win) end
   open_below(buf, true)
-  vim.cmd.startinsert()
+  enter_mode(buf)
 end
 
 --- Fill the column with the terminal, or restore the height it had before.

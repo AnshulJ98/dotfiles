@@ -49,17 +49,28 @@ require('which-key').setup {
 -- Alt+hjkl is owned by AeroSpace and Ctrl+Shift+h by kitty-scrollback, so
 -- resize sits under <leader>w; <leader>wr opens which-key's Hydra mode so
 -- hjkl can be tapped repeatedly until <Esc>.
-vim.pack.add { 'https://github.com/smart-splits-nvim/smart-splits.nvim' }
+-- v3 ships no multiplexer backends and detects none, so navigation stays
+-- inside nvim; kitty panes keep their own keys.
+vim.pack.add { { src = 'https://github.com/smart-splits-nvim/smart-splits.nvim', version = vim.version.range '3' } }
 local splits = require 'smart-splits'
 splits.setup {
-  default_amount = 3,
-  at_edge = 'stop',
-  -- kitty is auto-detected via $KITTY_LISTEN_ON, but the kittens are not
-  -- installed; without this every edge move would shell out and fail.
-  multiplexer_integration = false,
+  resize = { amount = 3 },
+  move = { at_edge = 'stop' },
 }
 for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
-  vim.keymap.set('n', '<C-' .. key .. '>', splits['move_cursor_' .. dir], { desc = 'Focus window ' .. dir })
+  -- Insert and terminal mode too. Insert loses backspace on <C-h>, a new
+  -- line on <C-j> and digraphs on <C-k> (blink's signature toggle there is
+  -- off, config.completion); the shell in a terminal loses all four.
+  local lhs, move = '<C-' .. key .. '>', splits['move_cursor_' .. dir]
+  vim.keymap.set({ 'n', 't' }, lhs, move, { desc = 'Focus window ' .. dir })
+  -- Typing in a float (a picker's prompt) keeps the key: moving focus out of
+  -- Telescope's prompt closed the picker on <C-h>. An expr mapping may not
+  -- change windows (textlock), so the move is scheduled.
+  vim.keymap.set('i', lhs, function()
+    if vim.api.nvim_win_get_config(0).relative ~= '' then return lhs end
+    vim.schedule(move)
+    return ''
+  end, { expr = true, desc = 'Focus window ' .. dir })
   vim.keymap.set('n', '<leader>w' .. key, splits['resize_' .. dir], { desc = 'Resize ' .. dir })
   vim.keymap.set('n', '<leader>ws' .. key, splits['swap_buf_' .. dir], { desc = 'Swap buffer ' .. dir })
 end
@@ -69,9 +80,23 @@ vim.keymap.set('n', '<leader>wv', '<C-w>v', { desc = 'Split right' })
 vim.keymap.set('n', '<leader>w-', '<C-w>s', { desc = 'Split below' })
 vim.keymap.set('n', '<leader>wq', '<C-w>q', { desc = 'Close window' })
 vim.keymap.set('n', '<leader>wo', '<C-w>o', { desc = 'Close [O]ther windows' })
--- Zoom opens the buffer in a full-screen float and closes it on the second
--- press, so the splits underneath keep their sizes.
-vim.keymap.set('n', '<leader>wz', function() require('mini.misc').zoom() end, { desc = '[Z]oom window (toggle)' })
+-- Zoom opens the buffer alone in a new tab page and closes that page on the
+-- second press, so the splits underneath keep their sizes. A tab page keeps
+-- the split's name and the status line, which mini.misc's full-screen float
+-- covered. The status line (config.statusline) and the tab's label say ZOOM.
+vim.keymap.set('n', '<leader>wz', function()
+  local origin = vim.t.zoomed
+  if origin then
+    vim.t.zoomed = nil
+    if #vim.api.nvim_list_tabpages() > 1 then vim.cmd.tabclose() end
+    -- :tabclose goes to the tab page on the right, not the one zoomed from.
+    if vim.api.nvim_tabpage_is_valid(origin) then vim.api.nvim_set_current_tabpage(origin) end
+    return
+  end
+  origin = vim.api.nvim_get_current_tabpage()
+  vim.cmd 'tab split'
+  vim.t.zoomed = origin
+end, { desc = '[Z]oom window (toggle)' })
 vim.keymap.set('n', '<leader>wr', function() require('which-key').show { keys = '<leader>w', loop = true } end, { desc = '[R]esize mode' })
 vim.keymap.set('n', '<leader>?', '<Cmd>WhichKey<CR>', { desc = '[?] All keymaps' })
 
@@ -84,7 +109,8 @@ local function tab_label(tab)
   end
   local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(vim.api.nvim_tabpage_get_win(tab)))
   local label = name == '' and '[No Name]' or vim.fn.fnamemodify(name, ':t')
-  return label:gsub('%%', '%%%%') .. (modified and ' +' or '')
+  -- <leader>wz opens the same file in a second tab page; say which one it is.
+  return label:gsub('%%', '%%%%') .. (modified and ' +' or '') .. (vim.t[tab].zoomed and ' (zoom)' or '')
 end
 
 --- Renders 'tabline': clickable tabs labelled by file name.

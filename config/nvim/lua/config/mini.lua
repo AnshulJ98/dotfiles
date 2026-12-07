@@ -65,34 +65,3 @@ animate.setup {
   open = { enable = false },
   close = { enable = false },
 }
-
-local statusline = require 'mini.statusline'
-statusline.setup { use_icons = true }
-
----@diagnostic disable-next-line: duplicate-set-field
-statusline.section_location = function() return '%2l:%-2v %P' end
-
--- `parent/file` instead of the full path: a hashed checkout directory pushed
--- the name off the line. Special buffers (terminal, panels) keep their name.
----@diagnostic disable-next-line: duplicate-set-field
-statusline.section_filename = function()
-  if vim.bo.buftype ~= '' then return '%t%( %M%)' end
-  local name = vim.api.nvim_buf_get_name(0)
-  if name == '' then return '[No Name]%( %M%)' end
-  return vim.fn.fnamemodify(name, ':h:t') .. '/' .. vim.fn.fnamemodify(name, ':t') .. '%( %M%R%)'
-end
-
--- Attached LSP client names, then the debugger's state (`Stopped at line
--- 16`, `Running`) while a session exists. dap.status() keeps returning the
--- last progress message after the session ends, hence the session guard.
----@diagnostic disable-next-line: duplicate-set-field
-statusline.section_lsp = function()
-  local parts = {}
-  for _, c in ipairs(vim.lsp.get_clients { bufnr = 0 }) do
-    parts[#parts + 1] = c.name
-  end
-  local text = #parts > 0 and (' ' .. table.concat(parts, ' ')) or ''
-  local dap = package.loaded.dap
-  if dap and dap.session() then text = text .. '  ' .. dap.status():gsub('%%', '%%%%') end
-  return text
-end

@@ -46,6 +46,15 @@ vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' }
 -- Shift+PageUp/PageDown scroll half a page, the same as pi's transcript.
 vim.keymap.set({ 'n', 'x' }, '<S-PageUp>', '<C-u>', { desc = 'Half page up' })
 vim.keymap.set({ 'n', 'x' }, '<S-PageDown>', '<C-d>', { desc = 'Half page down' })
+-- From a terminal they leave terminal mode and scroll its output back; `i`
+-- returns to typing. A program in the terminal that reads these keys (less,
+-- man, pi's transcript) no longer gets them.
+vim.keymap.set('t', '<PageUp>', '<C-\\><C-n><C-b>', { desc = 'Scroll terminal back a page' })
+vim.keymap.set('t', '<S-PageUp>', '<C-\\><C-n><C-u>', { desc = 'Scroll terminal back half a page' })
+
+-- Shift a selection and keep it selected, so the next > or < shifts it again.
+vim.keymap.set('x', '>', '>gv', { desc = 'Indent selection' })
+vim.keymap.set('x', '<', '<gv', { desc = 'Dedent selection' })
 
 -- Terminals live in config/terminal.lua: a plain shell and nvim-dap's
 -- integrated terminal, both in a split below the code, both toggled from any
