@@ -363,8 +363,9 @@ Repos in `~/Dev` on the Mac:
   `take-homes/`.
 - `compendium` (private): where the work stands. `README.md` is the
   board, one row per stream, and the page GitHub shows; `STREAMS.md` has
-  three lines per stream, the open decisions and the future list, and links
-  into `streams/`, one file per stream with its resume note and detail; `LOG.md`
+  three lines per stream and links into `streams/`, one file per stream with
+  its resume note and detail; open decisions and things not started are
+  GitHub issues there, labelled `decision` and `future`; `LOG.md`
   has one dated line per finished thing, with a receipt; `HANDOFFS.md` has
   session ids for projects that moved folders; `system-map/` is the
   architecture review of the setup, its own site, with its source in
