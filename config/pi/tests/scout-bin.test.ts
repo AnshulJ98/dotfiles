@@ -37,7 +37,7 @@ const SCOUT =
 const SPEC =
   "---\nfiles-allowed: [a.txt]\ntests: true\n---\n1. Do it (a.txt) → check: true\n";
 
-// FAKE_PI: ok (prints FAKE_BYTES of output), hang (one session line, then silent), sleep, env (prints the guard's mode and git),
+// FAKE_PI: ok (prints FAKE_BYTES of output), hang (one session line, then silent; pid to FAKE_PIDFILE), sleep, env (prints the guard's mode and git),
 // args (prints the arguments scout passed), digest (prints FAKE_DIGEST),
 // provider-error (exits non-zero; a worker writes run ended: error),
 // blocked (a worker digest with a step left under Blocked on me),
@@ -51,7 +51,7 @@ while [ $# -gt 0 ]; do [ "$1" = "--session-dir" ] && dir="$2"; shift; done
 [ -n "$dir" ] && echo '{"type":"message","message":{"role":"user"}}' >"$dir/s.jsonl"
 case "$FAKE_PI" in
 ok) head -c "\${FAKE_BYTES:-20}" /dev/zero | tr '\\0' x; echo ;;
-hang) exec sleep 60 ;;
+hang) [ -n "$FAKE_PIDFILE" ] && echo $$ >"$FAKE_PIDFILE"; exec sleep 60 ;;
 sleep) [ -n "$FAKE_PIDFILE" ] && echo $$ >"$FAKE_PIDFILE"; exec sleep 30 ;;
 args) echo "$args" ;;
 digest) printf '%s' "$FAKE_DIGEST" ;;
@@ -1154,6 +1154,54 @@ test("a child whose session file goes stale is killed as a stall", async () => {
   assert.doesNotMatch(run.stderr, /rerun with --model/);
 });
 
+// background.ts cannot see a pane child (outside scout's process group), so
+// scout's stall guard is what keeps the caller's idle watchdog quiet.
+test("a live scout touches PI_HEARTBEAT while its child runs", async () => {
+  const { env, scoutRoot } = sandbox();
+  const heartbeat = join(scoutRoot, "..", "heartbeat");
+  const start = Date.now();
+  const run = await runScout(["--timeout", "4", "look around"], {
+    ...env,
+    FAKE_PI: "hang",
+    SCOUT_POLL_SECS: "1",
+    PI_HEARTBEAT: heartbeat,
+  });
+  assert.equal(run.code, 124);
+  assert.ok(existsSync(heartbeat), "PI_HEARTBEAT was never touched");
+  // later than the touch before the first poll: the polls touched it too
+  assert.ok(
+    statSync(heartbeat).mtimeMs > start + 1000,
+    `heartbeat mtime ${statSync(heartbeat).mtimeMs - start}ms after start`,
+  );
+});
+
+test("a stalled scout stops touching PI_HEARTBEAT", async () => {
+  const { env, scoutRoot } = sandbox();
+  const heartbeat = join(scoutRoot, "..", "heartbeat");
+  const run = await runScout(
+    ["--spec", "-"],
+    {
+      ...env,
+      FAKE_PI: "hang",
+      SCOUT_STALE_SECS: "2",
+      SCOUT_POLL_SECS: "1",
+      PI_HEARTBEAT: heartbeat,
+    },
+    SPEC,
+  );
+  assert.equal(run.code, 124);
+  const stalled = runFile(scoutRoot, "stalled");
+  assert.ok(stalled, "no stall was declared");
+  assert.ok(existsSync(heartbeat), "PI_HEARTBEAT was never touched");
+  const beat = statSync(heartbeat).mtimeMs;
+  assert.ok(
+    beat <= statSync(stalled).mtimeMs,
+    "PI_HEARTBEAT was touched after the stall",
+  );
+  await sleepMs(1500);
+  assert.equal(statSync(heartbeat).mtimeMs, beat);
+});
+
 const sleepMs = (ms: number): Promise<void> =>
   new Promise((r) => setTimeout(r, ms));
 
@@ -1278,7 +1326,7 @@ test("a reader that quits early (| head) does not kill the run", () => {
 });
 
 const FAKE_KITTY =
-  '#!/usr/bin/python3\nimport json, os, subprocess, sys\nargs = sys.argv[1:]\nwith open(os.environ["FAKE_KITTY_LOG"], "a") as f:\n    f.write(json.dumps(args) + "\\n")\nif "ls" in args:\n    print(json.dumps([{"tabs": [{"windows": [\n        {"id": 42, "cwd": os.getcwd(), "session_name": "caller"},\n        {"id": 43, "cwd": "/other", "session_name": "other"}]}]}]))\nelif "launch" in args:\n    if os.environ.get("FAKE_KITTY") == "broken":\n        raise SystemExit(1)\n    script = args[-1]\n    # A real pane starts from the kitty environment, not the scout one: only pane.sh hands that over\n    env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], "KITTY_WINDOW_ID": "99", "KITTY_LISTEN_ON": "unix:/tmp/new-kitty"}\n    subprocess.Popen(["/bin/bash", script], env=env, start_new_session=True,\n                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n    print(99)\n';
+  '#!/usr/bin/python3\nimport json, os, subprocess, sys\nargs = sys.argv[1:]\nwith open(os.environ["FAKE_KITTY_LOG"], "a") as f:\n    f.write(json.dumps(args) + "\\n")\nif "ls" in args:\n    print(json.dumps([{"tabs": [{"windows": [\n        {"id": 42, "cwd": os.getcwd(), "session_name": "caller"},\n        {"id": 43, "cwd": "/other", "session_name": "other"}]}]}]))\nelif "launch" in args:\n    if os.environ.get("FAKE_KITTY") == "broken":\n        raise SystemExit(1)\n    script = args[-1]\n    # A real pane starts from the kitty environment, not the scout one: only pane.sh hands that over\n    env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], "KITTY_WINDOW_ID": "99", "KITTY_LISTEN_ON": "unix:/tmp/new-kitty"}\n    cmd = ["/bin/bash", script]\n    if os.environ.get("FAKE_KITTY") == "hold":\n        # As under kitty launch --hold: the pane shell is the child of a session leader, so its pid is no process group id\n        cmd = ["/bin/bash", "-c", "/bin/bash \\"$1\\"; exit $?", "hold", script]\n    subprocess.Popen(cmd, env=env, start_new_session=True,\n                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n    print(99)\n';
 
 function kittySandbox(mode = "ok"): {
   env: NodeJS.ProcessEnv;
@@ -1419,4 +1467,83 @@ test("kitty: the pane gets scout's environment, but no value of it is written to
   assert.ok(captured.text.includes("timeout --foreground"));
   assert.equal(captured.text.includes(secret), false);
   assert.doesNotMatch(captured.text, /^export SCOUT_TEST_SECRET=/m);
+});
+
+test("kitty: a pane scout keeps touching PI_HEARTBEAT", async () => {
+  const { env, scoutRoot } = kittySandbox("hold");
+  const heartbeat = join(scoutRoot, "..", "heartbeat");
+  const samples: number[] = [];
+  const run = await runScout(
+    ["--timeout", "6", "look"],
+    { ...env, FAKE_PI: "hang", SCOUT_POLL_SECS: "1", PI_HEARTBEAT: heartbeat },
+    "",
+    () =>
+      void (async () => {
+        if (!(await until(() => existsSync(heartbeat), 10_000))) return;
+        samples.push(statSync(heartbeat).mtimeMs);
+        await sleepMs(2500);
+        samples.push(statSync(heartbeat).mtimeMs);
+      })(),
+  );
+  assert.equal(run.code, 124, run.stderr);
+  assert.equal(samples.length, 2, "PI_HEARTBEAT was never touched");
+  assert.ok(samples[1] > samples[0], "PI_HEARTBEAT was touched only once");
+});
+
+test("kitty: a stalled pane scout is stopped and returns 124", async () => {
+  const { env, log, scoutRoot } = kittySandbox("hold");
+  const heartbeat = join(scoutRoot, "..", "heartbeat");
+  const pidfile = join(scoutRoot, "..", "fake.pid");
+  const run = await runScout(["--timeout", "8", "look"], {
+    ...env,
+    FAKE_PI: "hang",
+    FAKE_PIDFILE: pidfile,
+    SCOUT_STALE_SECS: "2",
+    SCOUT_POLL_SECS: "1",
+    PI_HEARTBEAT: heartbeat,
+  });
+  assert.equal(run.code, 124, run.stderr);
+  const stalled = runFile(scoutRoot, "stalled");
+  assert.ok(stalled, "no stall was declared");
+  assert.ok(existsSync(heartbeat), "PI_HEARTBEAT was never touched");
+  const beat = statSync(heartbeat).mtimeMs;
+  assert.ok(
+    beat <= statSync(stalled).mtimeMs,
+    "PI_HEARTBEAT was touched after the stall",
+  );
+  const fakePid = Number(readFileSync(pidfile, "utf8"));
+  const gone = await until(() => !isAlive(fakePid));
+  if (!gone) process.kill(fakePid, "SIGKILL");
+  assert.ok(gone, "the stalled pane's pi outlived the stall");
+  await sleepMs(1500);
+  assert.equal(statSync(heartbeat).mtimeMs, beat);
+  assert.ok(!kittyCalls(log).some((args) => args.includes("close-window")));
+});
+
+// Under kitty --hold the pane shell leads no process group, so a TERM to "-pid" reaches
+// nothing; checked the moment scout's exit is seen, before pane.sh's 2 s watcher could act.
+test("kitty: a signal to scout stops the pane child before scout exits", async () => {
+  const { env, scoutRoot } = kittySandbox("hold");
+  const pidfile = join(scoutRoot, "..", "fake.pid");
+  // The stall guard's first beat comes after the launch, as scout sets its signal trap
+  const heartbeat = join(scoutRoot, "..", "heartbeat");
+  let fakePid = 0;
+  const run = await runScout(
+    ["look"],
+    { ...env, FAKE_PI: "hang", FAKE_PIDFILE: pidfile, PI_HEARTBEAT: heartbeat },
+    "",
+    (pid) =>
+      void until(
+        () => existsSync(pidfile) && existsSync(heartbeat),
+        10_000,
+      ).then(() => {
+        fakePid = Number(readFileSync(pidfile, "utf8"));
+        process.kill(pid, "SIGTERM");
+      }),
+  );
+  const aliveAtExit = fakePid > 0 && isAlive(fakePid);
+  if (aliveAtExit) process.kill(fakePid, "SIGKILL");
+  assert.equal(run.code, 143, run.stderr);
+  assert.ok(fakePid > 0, "the pane's pi never started");
+  assert.equal(aliveAtExit, false, "the pane's pi outlived scout's exit");
 });
