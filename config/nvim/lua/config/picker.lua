@@ -102,18 +102,46 @@ local function code_action_lines(action)
   return lines
 end
 
--- The list and the preview: side by side from 120 columns, preview on top below that.
-local side = {}
+-- The list and the preview: side by side from 120 columns, preview on top below that,
+-- with GAP blank cells between their borders. row and col place a float's border.
+local side, GAP = {}, 1
 local function rects()
   local lines, columns = vim.o.lines, vim.o.columns
   local height, width = math.floor(0.7 * lines), math.floor(0.9 * columns)
   local row, col = math.floor(0.5 * (lines - height)), math.floor(0.5 * (columns - width))
   if columns >= 120 then
     local list = math.floor(0.42 * width)
-    return { height = height, width = list, row = row, col = col }, { height = height, width = width - list - 2, row = row, col = col + list + 2 }
+    local at = col + list + 2 + GAP
+    return { height = height, width = list, row = row, col = col }, { height = height, width = width - list - 2 - GAP, row = row, col = at }
   end
   local list = math.floor(0.4 * height)
-  return { height = list, width = width, row = row + height - list, col = col }, { height = height - list - 2, width = width, row = row, col = col }
+  return { height = list, width = width, row = row + height - list, col = col }, { height = height - list - 2 - GAP, width = width, row = row, col = col }
+end
+
+-- A blank float under the list and the preview, so the gap between them shows no
+-- editor text. Default background, so kitty's blur still shows through.
+local function backdrop_rect()
+  local list, preview = rects()
+  local row, col = math.min(list.row, preview.row), math.min(list.col, preview.col)
+  return {
+    relative = 'editor',
+    row = row,
+    col = col,
+    width = math.max(list.col + list.width, preview.col + preview.width) + 2 - col,
+    height = math.max(list.row + list.height, preview.row + preview.height) + 2 - row,
+  }
+end
+
+-- Room inside each picker window: a blank column before the text, and on the list a
+-- blank row under the prompt (which mini draws in the top border). Both are plain
+-- window options; mini counts list rows with nvim_win_get_height, which leaves out
+-- the winbar.
+local function pad(win, prompt_row)
+  vim.wo[win].statuscolumn = ' '
+  if prompt_row then
+    vim.wo[win].winbar = ' '
+    vim.wo[win].winhighlight = vim.wo[win].winhighlight .. ',WinBar:MiniPickNormal,WinBarNC:MiniPickNormal'
+  end
 end
 
 local function show()
@@ -132,6 +160,7 @@ local function show()
   local buf = api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = 'wipe'
   api.nvim_win_set_buf(side.win, buf)
+  pad(side.win) -- a new buffer brings the window's options back to their defaults
   if item ~= nil then
     local ok, err = pcall(side.preview, buf, item)
     if ok then
@@ -161,12 +190,21 @@ api.nvim_create_autocmd('User', {
     local _, rect = rects()
     side.preview, side.tick, side.item = pick.get_picker_opts().source.preview, nil, nil
     rect.relative, rect.style, rect.focusable, rect.zindex = 'editor', 'minimal', false, 251
-    rect.border, rect.title, rect.title_pos = 'rounded', ' Preview ', 'center'
+    -- Titled at the left like the list's prompt.
+    rect.border, rect.title, rect.title_pos = 'rounded', ' Preview ', 'left'
     local buf = api.nvim_create_buf(false, true)
     vim.bo[buf].bufhidden = 'wipe'
     side.win = api.nvim_open_win(buf, false, rect)
     -- Kitty's background blur shows through cells with the default background.
     vim.wo[side.win].winhighlight = 'NormalFloat:Normal,FloatBorder:MiniPickBorder,FloatTitle:MiniPickPrompt'
+    pad(side.win)
+    pad(pick.get_picker_state().windows.main, true)
+    local back = backdrop_rect()
+    back.style, back.focusable, back.zindex, back.border = 'minimal', false, 250, 'none'
+    local back_buf = api.nvim_create_buf(false, true)
+    vim.bo[back_buf].bufhidden = 'wipe'
+    side.backdrop = api.nvim_open_win(back_buf, false, back)
+    vim.wo[side.backdrop].winhighlight = 'NormalFloat:Normal'
     side.timer = assert(vim.uv.new_timer())
     side.timer:start(0, 60, vim.schedule_wrap(show))
   end,
@@ -179,8 +217,10 @@ api.nvim_create_autocmd('User', {
       side.timer:stop()
       side.timer:close()
     end
-    if side.win and api.nvim_win_is_valid(side.win) then api.nvim_win_close(side.win, true) end
-    side.timer, side.win = nil, nil
+    for _, win in pairs { side.win, side.backdrop } do
+      if api.nvim_win_is_valid(win) then api.nvim_win_close(win, true) end
+    end
+    side.timer, side.win, side.backdrop = nil, nil, nil
   end,
 })
 
@@ -191,6 +231,7 @@ api.nvim_create_autocmd('VimResized', {
     local _, rect = rects()
     rect.relative = 'editor'
     api.nvim_win_set_config(side.win, rect)
+    if side.backdrop and api.nvim_win_is_valid(side.backdrop) then api.nvim_win_set_config(side.backdrop, backdrop_rect()) end
   end,
 })
 
@@ -272,6 +313,7 @@ pick.setup {
     preview_right = { char = '<C-k>', func = scroll_preview 'zL' },
   },
   window = {
+    prompt_prefix = ' > ',
     config = function()
       local rect = rects()
       rect.anchor = 'NW'

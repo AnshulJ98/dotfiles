@@ -325,6 +325,34 @@ end)
 for _, row in ipairs(in_picker) do
   test(row.label, function() run(row) end)
 end
+test('room inside and between the picker windows', function()
+  reset()
+  input '<Space>sf'
+  wait_for(function(p) return p.active and has(p.text) end, 'files must open with a preview')
+  local got = lua [==[
+    local main = MiniPick.get_picker_state().windows.main
+    local list, preview, backdrop = vim.api.nvim_win_get_config(main), nil, nil
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local config = vim.api.nvim_win_get_config(win)
+      if type(config.title) == 'table' and config.title[1][1] == ' Preview ' then preview = { win = win, config = config } end
+      if config.zindex == 250 then backdrop = config end
+    end
+    return {
+      prefix = MiniPick.get_picker_opts().window.prompt_prefix,
+      list_column = vim.wo[main].statuscolumn, winbar = vim.wo[main].winbar,
+      preview_column = vim.wo[preview.win].statuscolumn,
+      gap = preview.config.col - (list.col + list.width + 2),
+      backdrop = backdrop and { backdrop.col, backdrop.width } or false,
+      span = { list.col, preview.config.col + preview.config.width + 2 - list.col },
+    }
+  ]==]
+  input '<Esc>'
+  local want = { prefix = ' > ', list_column = ' ', winbar = ' ', preview_column = ' ', gap = 1 }
+  for key, value in pairs(want) do
+    assert(got[key] == value, ('pad %s: want %s, got %s'):format(key, vim.inspect(value), vim.inspect(got[key])))
+  end
+  assert(vim.deep_equal(got.backdrop, got.span), 'a backdrop must cover the list, the gap and the preview: ' .. vim.inspect(got))
+end)
 
 vim.fn.jobstop(child)
 assert(#failures == 0, 'Failing rows: ' .. table.concat(failures, ', '))
