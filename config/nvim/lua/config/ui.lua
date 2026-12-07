@@ -64,7 +64,7 @@ for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
   local lhs, move = '<C-' .. key .. '>', splits['move_cursor_' .. dir]
   vim.keymap.set({ 'n', 't' }, lhs, move, { desc = 'Focus window ' .. dir })
   -- Typing in a float (a picker's prompt) keeps the key: moving focus out of
-  -- Telescope's prompt closed the picker on <C-h>. An expr mapping may not
+  -- a picker's prompt would close it on <C-h>. An expr mapping may not
   -- change windows (textlock), so the move is scheduled.
   vim.keymap.set('i', lhs, function()
     if vim.api.nvim_win_get_config(0).relative ~= '' then return lhs end

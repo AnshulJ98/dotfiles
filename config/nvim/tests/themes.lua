@@ -78,7 +78,9 @@ for _, name in ipairs { 'ayu-ink', 'ayu-neutral', 'void-neutral', 'void-ink', 'd
         assert(contrast(fg, bg) >= 4.5, name .. ': ' .. syntax .. ' unreadable on ' .. surface)
       end
     end
-    assert(hl('FloatBorder').fg == hl('TelescopeBorder').fg, name .. ': inconsistent popup borders')
+    -- mini.pick links its border to FloatBorder unless a theme overrides it.
+    local pick_border = vim.api.nvim_get_hl(0, { name = 'MiniPickBorder' })
+    assert(vim.tbl_isempty(pick_border), name .. ': MiniPickBorder must not diverge from FloatBorder')
     assert(not hl('Keyword').italic, name .. ': minimal syntax must not add keyword italics')
   end
 end

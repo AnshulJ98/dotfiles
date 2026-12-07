@@ -1,5 +1,4 @@
--- mini.icons mocks nvim-web-devicons, which telescope resolves on first use,
--- so this module loads before telescope.
+-- Loads before config.picker, which uses mini.pick and mini.extra from here.
 
 vim.pack.add { 'https://github.com/nvim-mini/mini.nvim' }
 
@@ -23,7 +22,7 @@ require('mini.icons').setup {
     utils = { glyph = '󱧼', hl = 'MiniIconsYellow' },
   },
 }
--- Used for backwards compatibility with plugins that require `nvim-web-devicons` (e.g. telescope.nvim)
+-- Used for backwards compatibility with plugins that require `nvim-web-devicons`
 MiniIcons.mock_nvim_web_devicons()
 
 require('mini.ai').setup {
@@ -40,6 +39,29 @@ require('mini.ai').setup {
 }
 
 require('mini.surround').setup()
+
+-- :bdelete also closes the buffer's window; this keeps the window and the
+-- split layout, showing the alternate buffer there instead. <leader>b is the
+-- breakpoint toggle, so a <leader>b… key would make it wait for a second key.
+require('mini.bufremove').setup()
+vim.keymap.set('n', '<leader>c', function() MiniBufremove.delete() end, { desc = '[C]lose buffer, keep the window' })
+
+-- Records the files you visit; <leader>sv (config.picker) lists this
+-- directory's by how often and how recently.
+require('mini.visits').setup()
+
+-- Hex colours like #22d3b1 get their own colour as background. Comment
+-- keywords (TODO, FIXME, ...) stay with todo-comments, which also has :TodoQuickFix.
+local hipatterns = require 'mini.hipatterns'
+hipatterns.setup { highlighters = { hex_color = hipatterns.gen_highlighter.hex_color() } }
+
+-- gS toggles the arguments under the cursor between one line and
+-- several (its default key).
+require('mini.splitjoin').setup()
+
+-- <leader>j labels the visible spots and jumps to the one you type;
+-- its default <CR> would shadow Enter in normal mode.
+require('mini.jump2d').setup { mappings = { start_jumping = '<leader>j' } }
 
 local files = require 'mini.files'
 files.setup()

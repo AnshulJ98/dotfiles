@@ -1,0 +1,28 @@
+-- mini.visits, mini.hipatterns, mini.splitjoin and mini.jump2d: their keys, and
+-- hex colours painted by hipatterns while comment keywords are left to todo-comments.
+vim.opt.runtimepath:prepend(vim.fn.getcwd() .. '/config/nvim')
+vim.g.mapleader = ' '
+dofile 'config/nvim/lua/config/mini.lua'
+dofile 'config/nvim/lua/config/picker.lua'
+
+for key, want in pairs { ['<leader>sv'] = 'isited files', ['<leader>j'] = '2d jumping', gS = 'arguments' } do
+  local desc = vim.fn.maparg(key, 'n', false, true).desc or ''
+  assert(desc:find(want, 1, true), key .. ' must be mapped (' .. want .. '), saw desc ' .. vim.inspect(desc))
+end
+assert(vim.fn.maparg('<CR>', 'n') == '', 'jump2d must not take <CR> in normal mode')
+
+local buf = vim.api.nvim_get_current_buf()
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'local accent = "#22d3b1" -- TODO: theme it' })
+MiniHipatterns.enable(buf)
+local marks = {}
+local function painted()
+  marks = {}
+  for name, ns in pairs(vim.api.nvim_get_namespaces()) do
+    if name:find '^MiniHipatterns' then vim.list_extend(marks, vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, {})) end
+  end
+  return #marks > 0
+end
+vim.wait(1000, painted, 20) -- hipatterns paints on a later loop turn
+assert(#marks == 1, 'exactly the hex colour must be highlighted, saw ' .. #marks .. ' marks')
+assert(marks[1][3] == 16, 'the mark must start at the hex colour, saw column ' .. marks[1][3])
+print 'PASS: visits, jump2d and splitjoin keys mapped; hipatterns paints hex colours only'

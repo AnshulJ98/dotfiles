@@ -8,6 +8,9 @@ nvim --headless -u NONE -l config/nvim/tests/outline.lua
 nvim --headless -u NONE -l config/nvim/tests/themes.lua
 nvim --headless -u NONE -l config/nvim/tests/statusline.lua
 nvim --headless -u NONE -l config/nvim/tests/zoom.lua
+nvim --headless -u NONE -l config/nvim/tests/bufremove.lua
+nvim --headless -u NONE -l config/nvim/tests/mini_extras.lua
+nvim --headless -u NONE -l config/nvim/tests/picker.lua
 nvim --headless -u NONE -l config/nvim/tests/markdown.lua
 nvim --headless -u NONE -l config/nvim/tests/markdown_reading.lua
 state=$(mktemp -d)
