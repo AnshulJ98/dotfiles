@@ -181,6 +181,14 @@ local function scroll_preview(keys)
   end
 end
 
+local wheel_ns = api.nvim_create_namespace 'picker-wheel'
+local wheel_scroll = {
+  [vim.keycode '<ScrollWheelDown>'] = scroll_preview '<C-d>',
+  [vim.keycode '<ScrollWheelUp>'] = scroll_preview '<C-u>',
+  [vim.keycode '<ScrollWheelLeft>'] = scroll_preview 'zH',
+  [vim.keycode '<ScrollWheelRight>'] = scroll_preview 'zL',
+}
+
 local group = api.nvim_create_augroup('picker-side-preview', { clear = true })
 api.nvim_create_autocmd('User', {
   group = group,
@@ -190,6 +198,7 @@ api.nvim_create_autocmd('User', {
     local _, rect = rects()
     side.preview, side.tick, side.item = pick.get_picker_opts().source.preview, nil, nil
     rect.relative, rect.style, rect.focusable, rect.zindex = 'editor', 'minimal', false, 251
+    rect.mouse = true -- let getmousepos distinguish the preview from the editor
     -- Titled at the left like the list's prompt.
     rect.border, rect.title, rect.title_pos = 'rounded', ' Preview ', 'left'
     local buf = api.nvim_create_buf(false, true)
@@ -198,7 +207,8 @@ api.nvim_create_autocmd('User', {
     -- Kitty's background blur shows through cells with the default background.
     vim.wo[side.win].winhighlight = 'NormalFloat:Normal,FloatBorder:MiniPickBorder,FloatTitle:MiniPickPrompt'
     pad(side.win)
-    pad(pick.get_picker_state().windows.main, true)
+    local main = pick.get_picker_state().windows.main
+    pad(main, true)
     local back = backdrop_rect()
     back.style, back.focusable, back.zindex, back.border = 'minimal', false, 250, 'none'
     local back_buf = api.nvim_create_buf(false, true)
@@ -207,12 +217,24 @@ api.nvim_create_autocmd('User', {
     vim.wo[side.backdrop].winhighlight = 'NormalFloat:Normal'
     side.timer = assert(vim.uv.new_timer())
     side.timer:start(0, 60, vim.schedule_wrap(show))
+    vim.on_key(function(key)
+      local scroll = wheel_scroll[key]
+      if not scroll then return end
+      local win = vim.fn.getmousepos().winid
+      if win == main then return end
+      if win ~= side.win then return '' end
+      vim.schedule(function()
+        if side.win == win then scroll() end
+      end)
+      return ''
+    end, wheel_ns)
   end,
 })
 api.nvim_create_autocmd('User', {
   group = group,
   pattern = 'MiniPickStop',
   callback = function()
+    vim.on_key(nil, wheel_ns)
     if side.timer then
       side.timer:stop()
       side.timer:close()

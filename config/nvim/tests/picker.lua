@@ -7,13 +7,18 @@ local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 local child = vim.fn.jobstart({ 'nvim', '--embed', '--headless', '-u', 'NONE', '-i', 'NONE', '-n' }, { rpc = true, cwd = root })
 local function lua(code, ...) return vim.rpcrequest(child, 'nvim_exec_lua', code, { ... }) end
 
+-- Float mouse hit testing needs a UI. Keep redraw notifications off the test RPC channel.
+local ui = vim.fn.sockconnect('pipe', lua 'return vim.v.servername', { on_data = function() end })
+vim.fn.chansend(ui, vim.mpack.encode { 0, 1, 'nvim_ui_attach', { 200, 50, { ext_linegrid = true } } })
+assert(vim.wait(1000, function() return lua 'return #vim.api.nvim_list_uis() == 1' end, 20), 'child UI must attach')
+
 lua(
   [==[
   local root = ...
   vim.opt.runtimepath:prepend(root)
   vim.cmd.packadd 'mini.nvim'
   vim.g.mapleader = ' '
-  vim.o.columns, vim.o.lines = 200, 50
+  vim.o.mouse = 'a'
   require 'config.picker'
 
   -- What a picker shows: its name, and the preview's lines with the cursor line.
@@ -27,6 +32,7 @@ lua(
     }
     if out.active then
       out.name = MiniPick.get_picker_opts().source.name
+      out.mouse = vim.fn.getmousepos()
       out.query = table.concat(MiniPick.get_picker_query())
       local matches = MiniPick.get_picker_matches()
       out.count, out.index = #(matches.all or {}), matches.current_ind
@@ -37,7 +43,9 @@ lua(
       local config = vim.api.nvim_win_get_config(win)
       if config.relative == '' then out.windows = out.windows + 1 end
       local title = config.title
+      if config.zindex == 250 then out.backdrop = win end
       if type(title) == 'table' and title[1][1] == ' Preview ' then
+        out.preview = win
         local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
         out.text = table.concat(lines, '\n')
         out.line = lines[vim.api.nvim_win_get_cursor(win)[1]] or ''
@@ -86,6 +94,7 @@ lua(
 )
 
 local function probe() return lua 'return _G.probe()' end
+local original_keys, original_mouse = unpack(lua 'return { vim.on_key(), vim.o.mouse }')
 local function wait_for(check, what)
   local last
   local ok = vim.wait(5000, function()
@@ -184,7 +193,71 @@ local lsp = {
   { key = 'gW', query = 'show', lands = at(114) },
 }
 
--- These use the same file picker, so quickfix counts refer to real file matches.
+local wheel_setup = [[
+  vim.keymap.set('n', '<F5>', function()
+    MiniPick.start {
+      mappings = { scroll_down = '<ScrollWheelDown>' },
+      source = {
+        items = vim.tbl_map(tostring, vim.fn.range(1, 100)),
+        preview = function(buf) vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.tbl_map(tostring, vim.fn.range(1, 200))) end,
+      },
+    }
+  end)
+]]
+local function input_mouse(button, action, row, col) vim.rpcrequest(child, 'nvim_input_mouse', button, action, '', 0, row, col) end
+local function wheel_row(target)
+  local label = 'wheel over ' .. target
+  return {
+    key = '<F5>',
+    setup = wheel_setup,
+    label = label,
+    action = function(p)
+      assert(p.count == 100 and p.preview and p.backdrop, label .. ': must open with a scrollable list, preview and backdrop')
+      local row, col = 0, 0 -- above and to the left of all the floats
+      if target == 'preview' then
+        local pos = lua('return vim.api.nvim_win_get_position(...)', p.preview)
+        row, col = pos[1] + 2, pos[2] + 2
+      end
+      local after = p
+      for i, direction in ipairs { 'down', 'up' } do
+        local screenrow = row + i
+        input_mouse('wheel', direction, screenrow, col)
+        local before = after
+        after = wait_for(function(next)
+          if not next.active then return true end
+          local mouse = next.mouse
+          return mouse.screenrow == screenrow + 1 and mouse.screencol == col + 1 and (target ~= 'preview' or next.topline ~= before.topline)
+        end, label .. ': wheel ' .. direction .. ' must be processed')
+        assert(
+          after.active and after.preview == p.preview and after.backdrop == p.backdrop,
+          label .. ': wheel ' .. direction .. ' must leave all picker windows open'
+        )
+        assert(after.index == p.index, label .. ': off-list wheel must not move the list')
+        if target == 'preview' then
+          assert(after.mouse.winid == p.preview, label .. ': mouse must hit the preview')
+          assert(
+            direction == 'down' and after.topline > before.topline or direction == 'up' and after.topline < before.topline,
+            label .. ': preview must scroll ' .. direction
+          )
+        end
+      end
+      if target == 'editor' then
+        local pos = lua 'return vim.api.nvim_win_get_position(MiniPick.get_picker_state().windows.main)'
+        input_mouse('wheel', 'down', pos[1] + 3, pos[2] + 2)
+        wait_for(function(next) return next.active and next.index > p.index end, 'wheel over list must reach the picker mapping')
+        input_mouse('left', 'press', row + 1, col)
+      else
+        input '<Esc>'
+      end
+      closed(label)
+      assert(not probe().backdrop, label .. ': backdrop must close')
+      assert(lua 'return vim.on_key()' == original_keys, label .. ': no on_key callback may leak')
+      assert(lua 'return vim.o.mouse' == original_mouse, label .. ': mouse option must match its original value')
+    end,
+  }
+end
+
+-- The quickfix rows use the file picker so the counts refer to real file matches.
 local in_picker = {
   {
     key = '<leader>sf',
@@ -250,6 +323,8 @@ local in_picker = {
       landing(at(1), '<C-d>/<C-u>')
     end,
   },
+  wheel_row 'preview',
+  wheel_row 'editor',
 }
 
 local function reset()
@@ -354,6 +429,7 @@ test('room inside and between the picker windows', function()
   assert(vim.deep_equal(got.backdrop, got.span), 'a backdrop must cover the list, the gap and the preview: ' .. vim.inspect(got))
 end)
 
+vim.fn.chanclose(ui)
 vim.fn.jobstop(child)
 assert(#failures == 0, 'Failing rows: ' .. table.concat(failures, ', '))
 print(('PASS: %d rows preview and choose, including in-picker keys and grd'):format(passed))
