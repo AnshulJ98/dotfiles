@@ -351,6 +351,7 @@ map('n', '<leader>sg', with_rg(b.grep_live), { desc = '[S]earch by [G]rep' })
 map('n', '<leader>sd', e.diagnostic, { desc = '[S]earch [D]iagnostics' })
 map('n', '<leader>sr', with_rg(b.resume), { desc = '[S]earch [R]esume' })
 map('n', '<leader>s.', e.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
+map('n', '<leader>sv', function() e.visit_paths() end, { desc = '[S]earch [V]isited files, frequent and recent first' })
 -- mini.extra previews a command as its raw table.
 local function command_preview(buf, item) api.nvim_buf_set_lines(buf, 0, -1, false, command_lines(item)) end
 map('n', '<leader>sc', function() e.commands(nil, { source = { preview = command_preview } }) end, { desc = '[S]earch [C]ommands' })
