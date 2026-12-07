@@ -1,5 +1,4 @@
--- mini.icons mocks nvim-web-devicons, which telescope resolves on first use,
--- so this module loads before telescope.
+-- Loads before config.picker, which uses mini.pick and mini.extra from here.
 
 vim.pack.add { 'https://github.com/nvim-mini/mini.nvim' }
 
@@ -23,7 +22,7 @@ require('mini.icons').setup {
     utils = { glyph = '󱧼', hl = 'MiniIconsYellow' },
   },
 }
--- Used for backwards compatibility with plugins that require `nvim-web-devicons` (e.g. telescope.nvim)
+-- Used for backwards compatibility with plugins that require `nvim-web-devicons`
 MiniIcons.mock_nvim_web_devicons()
 
 require('mini.ai').setup {

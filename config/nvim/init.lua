@@ -5,7 +5,7 @@ vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
 -- The order below is the order these ran as one file, and two pairs depend on
--- it: config.mini mocks nvim-web-devicons for config.telescope, and
+-- it: config.mini sets up mini.nvim before config.picker uses it, and
 -- config.colorscheme clears every highlight group, so it precedes the
 -- modules that only link to the theme's.
 require 'config.options'
@@ -19,7 +19,7 @@ require 'config.markdown_reading'
 require 'config.mini'
 require 'config.statusline'
 require 'config.split_name'
-require 'config.telescope'
+require 'config.picker'
 require 'config.lsp'
 require 'config.format'
 require 'config.completion'

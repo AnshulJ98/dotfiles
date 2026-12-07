@@ -148,5 +148,6 @@ end
 apply()
 vim.api.nvim_create_user_command('ThemeSync', apply, { desc = 'Load the theme ~/.config/themes/current points at' })
 
-vim.pack.add { 'https://github.com/folke/todo-comments.nvim' }
+-- todo-comments declares plenary as its dependency (its reset() requires it).
+vim.pack.add { 'https://github.com/nvim-lua/plenary.nvim', 'https://github.com/folke/todo-comments.nvim' }
 require('todo-comments').setup { signs = false }
