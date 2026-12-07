@@ -347,7 +347,7 @@ test('room inside and between the picker windows', function()
     }
   ]==]
   input '<Esc>'
-  local want = { prefix = ' > ', list_column = ' ', winbar = ' ', preview_column = ' ', gap = 1 }
+  local want = { prefix = '  > ', list_column = '  ', winbar = ' ', preview_column = '  ', gap = 1 }
   for key, value in pairs(want) do
     assert(got[key] == value, ('pad %s: want %s, got %s'):format(key, vim.inspect(value), vim.inspect(got[key])))
   end

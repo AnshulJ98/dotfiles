@@ -132,12 +132,12 @@ local function backdrop_rect()
   }
 end
 
--- Room inside each picker window: a blank column before the text, and on the list a
+-- Room inside each picker window: two blank columns before the text, and on the list a
 -- blank row under the prompt (which mini draws in the top border). Both are plain
 -- window options; mini counts list rows with nvim_win_get_height, which leaves out
 -- the winbar.
 local function pad(win, prompt_row)
-  vim.wo[win].statuscolumn = ' '
+  vim.wo[win].statuscolumn = '  '
   if prompt_row then
     vim.wo[win].winbar = ' '
     vim.wo[win].winhighlight = vim.wo[win].winhighlight .. ',WinBar:MiniPickNormal,WinBarNC:MiniPickNormal'
@@ -313,7 +313,7 @@ pick.setup {
     preview_right = { char = '<C-k>', func = scroll_preview 'zL' },
   },
   window = {
-    prompt_prefix = ' > ',
+    prompt_prefix = '  > ',
     config = function()
       local rect = rects()
       rect.anchor = 'NW'
