@@ -66,7 +66,14 @@
 # Stall guard: the child loads extensions/stream-watchdog.ts (aborts a silent
 # model stream, resumes once). As an outer layer, scout kills a child whose
 # session file has not changed for SCOUT_STALE_SECS (600; 900 with --rw or
-# xhigh) while no tool call is running, and exits 124.
+# xhigh) while no tool call is running, and exits 124. It is also the one judge of
+# liveness for the caller's watchdog: while it judges the child alive it touches
+# $PI_HEARTBEAT every SCOUT_POLL_SECS (15), thinking time included, and stops once it
+# declares a stall. A pane child is outside scout's process group, so background.ts
+# would otherwise see only this waiting shell and call it idle. The guard watches a pid:
+# timeout's headless, the pane shell's in a pane (under kitty --hold that shell leads no
+# process group). A stalled pane is stopped through the shell's children, so pane.sh
+# still writes its rc and the held pane stays open, as a failed run's does.
 #
 # Kitty: in a kitty pane (SCOUT_KITTY not 0), a watchable tab joins the caller's workspace
 # without taking focus. Success closes its pane; failure/timeout holds it open. A zmx
@@ -78,7 +85,8 @@
 # comes from pane.rc: the extension writes 1 on an error or abort, else it is
 # pi's or timeout's. The environment holds tokens, so it never touches disk: scout
 # writes it into the pane.env FIFO and pane.sh reads it from there. pane.sh is 0600
-# and deleted on exit; the pane's process group dies when scout does.
+# and deleted on exit. Scout's signal handler and stall guard stop the pane
+# through the shell's children; pane.sh watches for scout dying without its trap.
 #
 # Exit codes: 0 ok, 2 usage or recursion refused, 69 tools missing, 75 fan-out refused,
 # 124 timeout or stall, 143 terminated, else pi's. With --rw, verdict.json is written on all of them.
@@ -510,26 +518,51 @@ rm -f "$STALLED" "$SESSIONS/verdict.json" "$SESSIONS/pane.pid" "$SESSIONS/pane.r
 
 # Outer stall guard: the newest session file is the child's heartbeat. A
 # trailing assistant tool call means a tool is running, which may be silent.
+# child is a pid: timeout headless, the pane shell in a pane (pane set). The pane
+# shell is no process group leader under kitty --hold, so a pane is stopped through
+# its children: TERM reaches pi through timeout, and pane.sh then writes its rc.
+# beat touches the caller's heartbeat (unset outside a bash tool: no-op).
+beat() { [ -z "${PI_HEARTBEAT:-}" ] || touch "$PI_HEARTBEAT" 2>/dev/null || true; }
+descendants() {
+  local p
+  for p in $(pgrep -P "$1"); do
+    descendants "$p"
+    echo "$p"
+  done
+}
 watch_stall() {
-  local child=$1 start file last age
+  local child=$1 pane=$2 start file last age
   start=$(date +%s)
-  while sleep "${SCOUT_POLL_SECS:-15}" && kill -0 -- "$child" 2>/dev/null; do
+  beat
+  while sleep "${SCOUT_POLL_SECS:-15}" && kill -0 "$child" 2>/dev/null; do
     file=$(ls -t "$SESSIONS"/*.jsonl 2>/dev/null | head -n 1)
     last=$start
     if [ -n "$file" ]; then
-      tail -n 1 "$file" | grep -q '"role":"assistant".*"type":"toolCall"' && continue
+      if tail -n 1 "$file" | grep -q '"role":"assistant".*"type":"toolCall"'; then
+        beat
+        continue
+      fi
       last=$(date -r "$file" +%s)
       [ "$last" -gt "$start" ] || last=$start
     fi
     age=$(($(date +%s) - last))
     if [ "$age" -ge "$STALE_SECS" ]; then
       echo "$age" >"$STALLED"
+      if [ -n "$pane" ]; then
+        pkill -TERM -P "$child" 2>/dev/null
+        sleep 10
+        kill -0 "$child" 2>/dev/null || return
+        # shellcheck disable=SC2046 # one pid per word
+        kill -KILL $(descendants "$child") "$child" 2>/dev/null
+        return
+      fi
       kill -TERM -- "$child" 2>/dev/null # timeout passes it on to pi
       sleep 10
       pkill -KILL -P "$child" 2>/dev/null
       kill -KILL -- "$child" 2>/dev/null
       return
     fi
+    beat
   done
 }
 
@@ -620,8 +653,12 @@ conclude() {
 
 on_signal() {
   trap - TERM INT HUP
-  kill -TERM -- "$TARGET" 2>/dev/null
-  wait "$CHILD" 2>/dev/null # returns at once for a pane child, which is not ours
+  if [ -n "$PANE" ]; then
+    pkill -TERM -P "$CHILD" 2>/dev/null
+  else
+    kill -TERM -- "$CHILD" 2>/dev/null
+    wait "$CHILD" 2>/dev/null
+  fi
   conclude 143 || true
   exit 143
 }
@@ -662,7 +699,7 @@ write_pane_script() {
     {
       printf 'unset ZMX_SESSION\n'
       printf 'echo $$ >%q\n' "$SESSIONS/pane.pid"
-      # The pane group dies with scout, SIGKILL included, which skips scout's trap.
+      # Backstop for SIGKILL or any other exit that skips scout's signal trap.
       printf '( while kill -0 %s 2>/dev/null && kill -0 $$ 2>/dev/null; do sleep 2; done\n' "$$"
       printf '  kill -0 %s 2>/dev/null || { kill -TERM -- -$$ 2>/dev/null || pkill -TERM -P $$ 2>/dev/null; } ) &\n' "$$"
       # eval, not source: /bin/bash 3.2 sources a FIFO as an empty file
@@ -719,7 +756,6 @@ kitty_launch() {
 
 set +e
 if kitty_launch; then
-  TARGET="-$CHILD"
   printf 'pane=%s\n' "$CHILD" >>"$META"
 else
   PANE=""
@@ -731,10 +767,9 @@ else
   PI_SCOUT_DEPTH=1 timeout --foreground "$TIMEOUT" pi -p "${PI_OPTS[@]}" \
     "${BRIEF[@]}" "$TASK" 2>"$ERR" >"$OUT" </dev/null &
   CHILD=$!
-  TARGET=$CHILD
 fi
 # Detached from stdout: its pending sleep must not hold the caller's pipe open
-watch_stall "$TARGET" >/dev/null 2>&1 &
+watch_stall "$CHILD" "$PANE" >/dev/null 2>&1 &
 MONITOR=$!
 # Set after the launch so the child keeps the default SIGPIPE; scout's own
 # late writes to a closed reader then fail instead of skipping the EXIT trap.
