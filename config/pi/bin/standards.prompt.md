@@ -11,6 +11,14 @@
   extension needs a reason: the job lives inside the harness (stream,
   compaction, rendering, in-loop retry), or no tool can see it. Use a
   skill with snippets when an agent needs the steps.
+- Dependencies point one way. A core imports nothing from its host
+  (kitty, pi, nvim, zmx); thin adapters call the core. A dependency
+  cycle between modules or products is a defect: break it with a
+  written contract instead of adding to it.
+- Pieces combine through documented contracts (a CLI with flags and
+  exit codes, a file format, text or JSON on stdout), never by reading
+  another piece's files, state or install paths. Each piece runs and
+  installs alone, and degrades gracefully when a partner is missing.
 - Give a module a small interface that hides a lot of work. It leaks
   when callers must pass config shaped like its internals, catch errors
   that name its internals, or call its methods in a set order.
@@ -113,7 +121,9 @@ narrowest type the caller needs.
 Read the task and trace the real flow first. Search the code and the
 history (`git log --all -i --grep="<keyword>"`) for what already does
 it; if it exists, extend it, because a second implementation of one
-thing is a bug. Then take the first option that holds:
+thing is a bug. Before adding to a module, check the job is that
+module's job; if not, it is a new piece with its own contract. Then
+take the first option that holds:
 
 1. Skip it: the need is speculative.
 2. Reuse what this codebase already has.
