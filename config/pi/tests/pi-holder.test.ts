@@ -92,7 +92,10 @@ test("pi reports to the terminal inside kitty or inside a zmx session (a host pa
   const saved = {
     kitty: process.env.KITTY_WINDOW_ID,
     zmx: process.env.ZMX_SESSION,
+    scout: process.env.SCOUT_DIGEST,
   };
+  // A suite run inside a scout pane inherits SCOUT_DIGEST, which silences the extension.
+  delete process.env.SCOUT_DIGEST;
   const chunks: string[] = [];
   const write = test.mock.method(
     process.stdout,
@@ -139,6 +142,7 @@ test("pi reports to the terminal inside kitty or inside a zmx session (a host pa
     for (const [key, value] of [
       ["KITTY_WINDOW_ID", saved.kitty],
       ["ZMX_SESSION", saved.zmx],
+      ["SCOUT_DIGEST", saved.scout],
     ] as const) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
