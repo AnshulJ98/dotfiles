@@ -145,3 +145,58 @@ test("pi reports to the terminal inside kitty or inside a zmx session (a host pa
     }
   }
 });
+
+test("a scout or worker pane (SCOUT_DIGEST set) writes no user variable: kitty would save its session as the owner's", async () => {
+  const saved = {
+    kitty: process.env.KITTY_WINDOW_ID,
+    scout: process.env.SCOUT_DIGEST,
+  };
+  process.env.KITTY_WINDOW_ID = "42";
+  process.env.SCOUT_DIGEST = "/tmp/child.out";
+  const chunks: string[] = [];
+  const write = test.mock.method(
+    process.stdout,
+    "write",
+    (chunk: string | Uint8Array) => {
+      chunks.push(String(chunk));
+      return true;
+    },
+  );
+  try {
+    const handlers = new Map<string, Handler>();
+    piHolder({
+      on: (name: string, fn: Handler) => handlers.set(name, fn),
+    } as never);
+    const ctx = {
+      mode: "tui",
+      cwd: "/tmp/p",
+      model: { id: "m" },
+      sessionManager: {
+        getSessionFile: () => "/s/a.jsonl",
+        getSessionId: () => "s",
+      },
+      getContextUsage: () => ({ percent: 12 }),
+    };
+    for (const [name, event] of [
+      ["session_start", {}],
+      ["model_select", { model: { id: "m2" } }],
+      ["turn_end", {}],
+      ["session_compact", {}],
+      ["session_shutdown", { reason: "quit" }],
+    ] as const)
+      await handlers.get(name)?.(event, ctx);
+    assert.deepEqual(
+      chunks.filter((s) => s.includes("SetUserVar")),
+      [],
+    );
+  } finally {
+    write.mock.restore();
+    for (const [key, value] of [
+      ["KITTY_WINDOW_ID", saved.kitty],
+      ["SCOUT_DIGEST", saved.scout],
+    ] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
