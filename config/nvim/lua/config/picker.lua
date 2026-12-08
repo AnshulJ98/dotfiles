@@ -1,5 +1,5 @@
 -- The fuzzy picker: mini.pick and mini.extra from the installed mini.nvim,
--- behind the keys telescope.nvim had, with the same flags for rg.
+-- behind the keys the previous picker had, with the same flags for rg.
 --
 -- Every picker with something to show has a preview beside the list (above
 -- it under 120 columns), including the ones mini ships without a useful one
@@ -12,7 +12,7 @@ local api = vim.api
 local map = vim.keymap.set
 local pick, extra = require 'mini.pick', require 'mini.extra'
 
--- telescope.lua's rg flags: dotfiles are searched, .git is not. mini.pick has
+-- The rg flags: dotfiles are searched, .git is not. mini.pick has
 -- no option for rg's flags; rg's config file is rg's documented way. It is set
 -- only while a picker runs (MiniPick.start returns when the picker closes), so
 -- other rg runs (grug-far) are unaffected.
@@ -28,7 +28,7 @@ local function with_rg(f)
   end
 end
 
--- As Telescope's grep_string: a characterwise selection is searched whole,
+-- As the previous picker's grep_string: a characterwise selection is searched whole,
 -- anything else searches the word under the cursor.
 local function word()
   local mode = vim.fn.mode()
@@ -275,7 +275,7 @@ local function mark_and_move(step)
   end
 end
 
--- Telescope's fzf sorter matched each space-separated word fuzzily, in any
+-- The previous picker's fzf sorter matched each space-separated word fuzzily, in any
 -- order. mini.pick reads 'ab c' as 'ab' then 'c', both verbatim, so a query
 -- like "search files" found nothing. One word keeps mini's own matching.
 local function match_words(stritems, inds, query, opts)
@@ -303,7 +303,7 @@ end
 
 pick.setup {
   source = { match = match_words },
-  -- Telescope's keys where they differ from mini's: <C-x> splits, <Tab>
+  -- The previous picker's keys where they differ from mini's: <C-x> splits, <Tab>
   -- marks, <M-q> sends the marked items and <C-q> all of them to the
   -- quickfix list, <C-u>/<C-d> scroll the preview.
   mappings = {
@@ -378,7 +378,7 @@ end
 
 local function show_with_icons(buf, items, query) pick.default_show(buf, items, query, { show_icons = true }) end
 
--- <leader>s/: rg over the open files as you type, as Telescope's grep_open_files.
+-- <leader>s/: rg over the open files as you type, as the previous picker's grep_open_files.
 local function grep_open_files()
   local paths = {}
   for _, buf in ipairs(api.nvim_list_bufs()) do
@@ -437,7 +437,7 @@ map(
   { desc = '[S]earch [N]eovim files' }
 )
 
--- Telescope drops references on the current line, and jumps if one result is left.
+-- The previous picker dropped references on the current line, and jumped if one result is left.
 local function goto_or_pick(method, title)
   return function()
     local path, line = api.nvim_buf_get_name(0), api.nvim_win_get_cursor(0)[1]

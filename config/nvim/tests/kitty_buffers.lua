@@ -33,6 +33,7 @@ local cases = {
     end,
     'c+:init.lua|v:check.sh',
   },
+  { 'renamed with :file', function() vim.cmd.file 'renamed.lua' end, 'c+:renamed.lua|v:check.sh' },
   {
     'unlisted and terminals left out',
     function()
