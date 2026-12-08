@@ -651,6 +651,27 @@ conclude() {
   ' "$SESSIONS" "$OUT" "$RW" "$rc" || true)"
 }
 
+# pi -p prints only its last reply, so an answer followed by a short reply to a late message
+# is lost. A headless run returns what a pane returns (extensions/scout-pane.ts): the pick
+# from its session (lib/scout-digest.ts). pi's own output stays when the session has no
+# finished answer.
+session_digest() {
+  local file
+  file=$(ls -t "$SESSIONS"/*.jsonl 2>/dev/null | head -n 1)
+  [ -n "$file" ] || return 0
+  node --input-type=module -e '
+    import { readFileSync, writeFileSync } from "node:fs";
+    import { pathToFileURL } from "node:url";
+    const [lib, file, out, worker] = process.argv.slice(1);
+    const { pickDigest } = await import(pathToFileURL(lib).href);
+    const entries = readFileSync(file, "utf8").split("\n").flatMap((line) => {
+      try { return [JSON.parse(line)]; } catch { return []; }
+    });
+    const { text, failed } = pickDigest(entries, worker === "1");
+    if (!failed && text) writeFileSync(out, text.endsWith("\n") ? text : text + "\n");
+  ' "$DIR/../lib/scout-digest.ts" "$file" "$OUT" "$RW" || echo "scout: kept pi's output; reading the session failed" >&2
+}
+
 on_signal() {
   trap - TERM INT HUP
   if [ -n "$PANE" ]; then
@@ -782,6 +803,7 @@ if [ -n "$PANE" ]; then
 else
   wait "$CHILD"
   rc=$?
+  [ "$rc" != 0 ] || session_digest
 fi
 [ -s "$STALLED" ] && rc=124
 conclude "$rc"
