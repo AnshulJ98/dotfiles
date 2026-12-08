@@ -371,6 +371,30 @@ function health(
   return { status: run.status, out: run.stdout + run.stderr };
 }
 
+/**
+ * Runs call, and gives every age() it can have printed for a time since: pi-health reads the
+ * clock somewhere between the call's start and its return, and under load that can be seconds.
+ */
+function timed<T>(call: () => T): [T, (since: number) => string[]] {
+  const start = Date.now();
+  const result = call();
+  const end = Date.now();
+  return [
+    result,
+    (since) => {
+      const all: string[] = [];
+      for (
+        let s = Math.round((start - since) / 1000);
+        s <= Math.round((end - since) / 1000);
+        s++
+      )
+        all.push(age(s * 1000));
+      return all;
+    },
+  ];
+}
+const anyOf = (words: string[]): string => `(?:${words.join("|")})`;
+
 test("pi-health: a memory-sync failure marker is a problem every session sees, until the next clean run removes it", () => {
   const logs = temp("health-memsync");
   const cwd = temp("health-memsync-cwd");
@@ -413,11 +437,13 @@ test("pi-health: lists each process and its jobs, exits 1 on a quiet one and on 
     },
     join(logs, "live"),
   );
-  const fine = health(logs, cwd);
+  const [fine, ages] = timed(() => health(logs, cwd));
   assert.equal(fine.status, 0, fine.out);
   assert.match(
     fine.out,
-    /^  main   abc123  \S+  5s  bash npm test\n      bg1  running 1m30s, last output \ds ago  npm run dev\n$/,
+    new RegExp(
+      `^  main   abc123  \\S+  ${anyOf(ages(now - 5000))}  bash npm test\\n      bg1  running ${anyOf(ages(now - 90_000))}, last output \\ds ago  npm run dev\\n$`,
+    ),
   );
   const quiet = health(logs, cwd, "--limit", "1");
   assert.equal(quiet.status, 1);
@@ -463,13 +489,20 @@ test("pi-health --json: clean, quiet, dead main until plain clears it, and orpha
     live({ cwd, since: now - 5000, active: now - 5000 }),
     join(logs, "live"),
   );
-  const quiet = json("--limit", "1");
+  const [quiet, ages] = timed(() => json("--limit", "1"));
   assert.equal(quiet.status, 1);
+  const flag: unknown = quiet.problems[0]?.flag;
+  assert.ok(
+    ages(now - 5000)
+      .map((a) => `no activity for ${a}`)
+      .includes(String(flag)),
+    String(flag),
+  );
   assert.deepEqual(quiet.problems, [
     {
       key: `quiet ${process.pid}`,
       who: `main abc123 ${cwd}`,
-      flag: "no activity for 5s",
+      flag,
       session,
     },
   ]);
