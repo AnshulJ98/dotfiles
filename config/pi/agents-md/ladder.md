@@ -1,8 +1,10 @@
 
 # Before Writing Code
 
-Read the task and trace the real flow first. Then take the first option
-that holds:
+Read the task and trace the real flow first. Search the code and the
+history (`git log --all -i --grep="<keyword>"`) for what already does
+it; if it exists, extend it, because a second implementation of one
+thing is a bug. Then take the first option that holds:
 
 1. Skip it: the need is speculative.
 2. Reuse what this codebase already has.

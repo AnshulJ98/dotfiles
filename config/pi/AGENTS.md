@@ -209,7 +209,8 @@ tables, images, OCR, creation, and forms.
   usually production and a test fake. Test pure logic through its public
   interface; don't inject it.
 - Abstract on the third use, not before. Prefer deleting code to adding
-  it.
+  it. When a new path replaces an old one, delete the old one in the same
+  change, so one way of doing each thing remains.
 - When one change needs the same edit in many places, name the missing
   module before making the edits.
 - A script that can run over a minute prints a progress line at least
@@ -230,6 +231,9 @@ internals through error types.
 
 - Before changing code, know which check will prove it works: an
   existing test, a new test, or a command whose output shows it.
+- Done means the code works, its tests pass, the docs describe it as it
+  now is, and you have seen it work in the running program, not only in
+  tests.
 - While working, run the tests for the code you touched. Run the full
   suite once before calling the work done or committing. If a failure is
   in code you didn't touch, confirm it also fails without your change,
@@ -407,8 +411,10 @@ Where work goes:
 
 # Before Writing Code
 
-Read the task and trace the real flow first. Then take the first option
-that holds:
+Read the task and trace the real flow first. Search the code and the
+history (`git log --all -i --grep="<keyword>"`) for what already does
+it; if it exists, extend it, because a second implementation of one
+thing is a bug. Then take the first option that holds:
 
 1. Skip it: the need is speculative.
 2. Reuse what this codebase already has.
