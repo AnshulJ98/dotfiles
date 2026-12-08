@@ -4,7 +4,8 @@
 //  - pi_session: kitty's save_as_session writes it as --var, and kitty/bin/zshell resumes that
 //    session when the pane's zmx session is gone (after a reboot).
 //  - pi_model, pi_ctx: the model and context use shown in the sidebar (kitty/bin/zside).
-// A clean quit clears them.
+// A clean quit clears them. A scout or worker pane (SCOUT_DIGEST set, bin/scout) reports nothing:
+// kitty's session save would record its session as the owner's.
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -43,6 +44,7 @@ const notify = (
 };
 
 export default function (pi: ExtensionAPI): void {
+  if (process.env.SCOUT_DIGEST) return;
   if (!process.env.KITTY_WINDOW_ID && !process.env.ZMX_SESSION) return;
   pi.on("session_start", async (_event, ctx) => {
     const file = ctx.sessionManager.getSessionFile();

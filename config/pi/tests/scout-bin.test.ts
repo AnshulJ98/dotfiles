@@ -41,6 +41,7 @@ const SPEC =
 // args (prints the arguments scout passed), digest (prints FAKE_DIGEST),
 // provider-error (exits non-zero; a worker writes run ended: error),
 // blocked (a worker digest with a step left under Blocked on me),
+// trailing (a session with an answer, then a short reply to a late message; prints only the last, as pi -p does),
 // verdict (prints a sensors verdict line of its own, as a non -p pi would), error (a failed run, as scout-pane.ts reports it: rc 1 in SCOUT_PANE_RC, reason in the digest)
 const FAKE_PI = `#!/usr/bin/env bash
 # In a pane, extensions/scout-pane.ts writes the digest to SCOUT_DIGEST; stand in for it
@@ -66,6 +67,11 @@ provider-error)
   # pi's session-format.md: a run its provider cut off ends on an assistant message with stopReason error
   [ -n "$dir" ] && echo '{"type":"message","message":{"role":"assistant","stopReason":"error"}}' >>"$dir/s.jsonl"
   echo "provider error"; exit "\${FAKE_RC:-1}" ;;
+trailing)
+  echo '{"type":"message","message":{"role":"assistant","stopReason":"stop","content":[{"type":"text","text":"The real answer."}]}}' >>"$dir/s.jsonl"
+  echo '{"type":"custom_message","customType":"web-search-content-ready"}' >>"$dir/s.jsonl"
+  echo '{"type":"message","message":{"role":"assistant","stopReason":"stop","content":[{"type":"text","text":"Got it."}]}}' >>"$dir/s.jsonl"
+  echo "Got it." ;;
 blocked) printf '%s\\n' '**Blocked on me**' '- step 2 needs src/b.ts, outside files-allowed' '' '**Changed**' '- a.txt' ;;
 error) echo "model error 404"; echo 1 >"$SCOUT_PANE_RC" ;;
 esac
@@ -1051,6 +1057,17 @@ test("usage errors come before the fan-out cap (verify.sh probes them from insid
   runningMeta(scoutRoot, { pid: process.ppid, mode: "read" });
   assert.equal((await runScout(["--rw", "x"], env)).code, 2);
   assert.equal((await runScout(["--thinking", "max", "x"], env)).code, 2);
+});
+
+test("a headless read scout returns every answer from its session, not only pi -p's short last reply", async () => {
+  const { env } = sandbox();
+  const run = await runScout(["look"], {
+    ...env,
+    SCOUT_KITTY: "0",
+    FAKE_PI: "trailing",
+  });
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(run.stdout, "The real answer.\n\nGot it.\n");
 });
 
 test("a worker's digest carries exactly one WORKER-SENSORS line, the one from the report", async () => {
