@@ -24,7 +24,8 @@ with a named defect or "clean":
   used as maps (`__proto__`).
 - Interface shape.
 - Design: each job sits in the tool that owns it; coupling between
-  modules; anything simpler that works.
+  modules; anything simpler that works. A new cycle, or a reach into
+  another module's files or private paths, is a finding.
 - Concurrency: duplicate in-flight requests, stampedes, retries, backoff.
 - Input: validation and encoding at every boundary (injection, path
   traversal).
