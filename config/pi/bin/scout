@@ -50,6 +50,8 @@
 #                  max is refused: it drifts out of scope.
 #   --timeout      Default 300; 900 with --rw. Exit 124 on expiry; with --rw
 #                  scout prints the CANNOT-RUN verdict the sensors never got to.
+#                  The stall guard below fires only when this is longer than its
+#                  stale limit; with the defaults a stall is reported as a timeout.
 #
 # Git guard: bin/guard/git is first on the child's PATH (see its header);
 # PI_SCOUT_MODE=read|rw tells it which rules apply. A tripwire, not a sandbox.
@@ -66,7 +68,9 @@
 # Stall guard: the child loads extensions/stream-watchdog.ts (aborts a silent
 # model stream, resumes once). As an outer layer, scout kills a child whose
 # session file has not changed for SCOUT_STALE_SECS (600; 900 with --rw or
-# xhigh) while no tool call is running, and exits 124. It is also the one judge of
+# xhigh) while no tool call is running, and exits 124. It only fires when --timeout is
+# longer than that stale limit, so a default read scout (300) reports a stall as a
+# timeout. It is also the one judge of
 # liveness for the caller's watchdog: while it judges the child alive it touches
 # $PI_HEARTBEAT every SCOUT_POLL_SECS (15), thinking time included, and stops once it
 # declares a stall. A pane child is outside scout's process group, so background.ts
@@ -112,7 +116,7 @@ PROMPT="$DIR/scout.prompt.md"
 SENSORS="$DIR/../extensions/worker-sensors.ts"
 UNCONFIRMED="Mark anything you couldn't confirm, and say where you looked."
 # Internal: the package's source entry, loaded by path (checked with
-# @gotgenes/pi-anthropic-auth 3.4.4; verify.sh [tools] fails when it moves).
+# @gotgenes/pi-anthropic-auth 3.7.0; verify.sh [tools] fails when it moves).
 SHIM="$HOME/.pi/agent/npm/node_modules/@gotgenes/pi-anthropic-auth/src/index.ts"
 # Under the sessions tree so pi-usage-widget (recursive walk) counts scout
 # spend in today/all-time; /resume lists only sessions/<cwd>/, so no leak.
