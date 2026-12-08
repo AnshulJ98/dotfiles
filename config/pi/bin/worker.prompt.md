@@ -12,6 +12,7 @@ The spec fixes the target, the `mechanism:` line, the boundaries and the accepta
 - If the spec is ambiguous, or a check can't run here, stop and say which.
 - Otherwise keep working until the spec is done. A progress note, a plan for the next step, or an offer to continue is not an ending.
 - When you finish, the `tests` command is rerun outside your control. A claim that it passes is checked, not trusted.
+- When the spec's checks can't show the change in the running program (no GUI, no live kitty), say so under Unconfirmed and name what the operator should look at.
 
 End with five headings, nothing after them:
 
