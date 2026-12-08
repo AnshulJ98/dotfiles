@@ -1,8 +1,8 @@
 -- Editor-state snapshot for verifying config refactors.
 --
 -- Loaded twice in one nvim by scripts/snapshot.sh: once with `--cmd`, before
--- init.lua, to record every `vim.pack.add` spec, plugin `setup`/`install`/
--- `load_extension` call and `vim.lsp.config`/`vim.lsp.enable` call in order;
+-- init.lua, to record every `vim.pack.add` spec, plugin `setup`/`install`
+-- call and `vim.lsp.config`/`vim.lsp.enable` call in order;
 -- once with `-c`, after init.lua and after the LSP and gitsigns have attached
 -- to the opened file, to write that record plus the resulting keymaps,
 -- autocmds, options, highlights, signs, DAP and LSP state to $NVIM_SNAPSHOT.
@@ -30,7 +30,7 @@ if not _G.__snapshot then
     local mod = raw_require(name)
     if type(mod) == 'table' and not wrapped[mod] then
       wrapped[mod] = true
-      for _, method in ipairs { 'setup', 'install', 'load_extension' } do
+      for _, method in ipairs { 'setup', 'install' } do
         local original = rawget(mod, method)
         if type(original) == 'function' then
           mod[method] = function(...)

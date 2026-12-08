@@ -31,7 +31,7 @@ end
 
 local group = api.nvim_create_augroup('kitty-buffers', { clear = true })
 api.nvim_create_autocmd(
-  { 'BufEnter', 'BufAdd', 'BufDelete', 'BufModifiedSet', 'WinEnter', 'TabEnter', 'TabClosed', 'VimResume' },
+  { 'BufEnter', 'BufAdd', 'BufDelete', 'BufModifiedSet', 'BufFilePost', 'WinEnter', 'TabEnter', 'TabClosed', 'VimResume' },
   { group = group, callback = vim.schedule_wrap(publish) }
 )
 -- An empty value: the row draws nothing for a pane nvim has left.
