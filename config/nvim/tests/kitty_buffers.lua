@@ -27,9 +27,8 @@ local cases = {
     'modified',
     function()
       vim.cmd 'normal! ix'
-      -- Headless nvim fires BufModifiedSet only while redrawing, which needs a UI; a real
-      -- kitty pane fires it on the edit.
-      vim.api.nvim_exec_autocmds('BufModifiedSet', { buffer = 0 })
+      -- Before 0.13, BufModifiedSet needs a UI redraw. OptionSet fires headless too.
+      if vim.fn.exists '##BufModifiedSet' == 1 then vim.api.nvim_exec_autocmds('BufModifiedSet', { buffer = 0 }) end
     end,
     'c+:init.lua|v:check.sh',
   },

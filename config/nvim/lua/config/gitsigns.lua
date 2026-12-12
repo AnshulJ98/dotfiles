@@ -1,35 +1,25 @@
 vim.pack.add { 'https://github.com/lewis6991/gitsigns.nvim' }
 
+-- Zed / VS Code gutter: a thin bar on added and changed lines, a triangle
+-- where lines were deleted. Colour alone says which kind of change.
+local bar, del = { text = '▎' }, { text = '▸' }
+
 require('gitsigns').setup {
-  -- `signcolumn = 'yes'` is one sign slot two cells wide, and a sign may fill
-  -- both, so the two styles do not have to compete. VS Code's bar and
-  -- triangle carry the peripheral scan; kickstart's `+ ~ _ ‾` says which kind
-  -- of change without reading the colour.
-  --
-  -- Both cells together must stay at two display cells. gitsigns pcalls the
-  -- extmark (gitsigns/signs.lua:112) and Neovim rejects a wider `sign_text`,
-  -- so an over-wide pair does not error, it just stops drawing the sign.
   signs = {
-    add = { text = '▎+' }, ---@diagnostic disable-line: missing-fields
-    change = { text = '▎~' }, ---@diagnostic disable-line: missing-fields
-    delete = { text = '▸_' }, ---@diagnostic disable-line: missing-fields
-    topdelete = { text = '▸‾' }, ---@diagnostic disable-line: missing-fields
-    changedelete = { text = '▎~' }, ---@diagnostic disable-line: missing-fields
+    add = bar,
+    change = bar,
+    delete = del,
+    topdelete = del,
+    changedelete = bar,
     -- Only ever drawn with `attach_to_untracked = true`, which is off by
     -- default and stays off: it would put a full-length gutter bar and a
     -- blame attachment on every untracked file.
-    untracked = { text = '▎+' }, ---@diagnostic disable-line: missing-fields
+    untracked = bar,
   },
-  -- Staged hunks otherwise fall back to gitsigns' own `┃ ▁ ▔`, a third glyph
-  -- set answering to neither style. Same pair, reversed, so staged reads as
-  -- its own state without spending a colour on it.
-  signs_staged = {
-    add = { text = '+▎' }, ---@diagnostic disable-line: missing-fields
-    change = { text = '~▎' }, ---@diagnostic disable-line: missing-fields
-    delete = { text = '_▸' }, ---@diagnostic disable-line: missing-fields
-    topdelete = { text = '‾▸' }, ---@diagnostic disable-line: missing-fields
-    changedelete = { text = '~▎' }, ---@diagnostic disable-line: missing-fields
-  },
+  -- Staged hunks otherwise fall back to gitsigns' own `┃ ▁ ▔`. Same glyphs;
+  -- GitSignsStaged* falls back to the unstaged colour at 50%, so staged reads
+  -- as dimmer.
+  signs_staged = { add = bar, change = bar, delete = del, topdelete = del, changedelete = bar },
   current_line_blame = true,
   current_line_blame_opts = { delay = 200 },
   on_attach = function(bufnr)
@@ -76,3 +66,15 @@ require('gitsigns').setup {
     map({ 'o', 'x' }, 'ih', gitsigns.select_hunk)
   end,
 }
+
+-- Whole-buffer diff inside the file being edited (Zed's expand-all-hunks):
+-- removed lines as virtual lines, changed words highlighted. mini.diff runs
+-- only for this overlay; gitsigns owns the gutter and the hunk keys. Its
+-- signs sit at priority 1, below gitsigns' 6, so the one sign slot
+-- (`signcolumn = 'yes'`) always shows gitsigns'. Needs config.mini.
+local diff = require 'mini.diff'
+diff.setup {
+  view = { style = 'sign', signs = { add = '▎', change = '▎', delete = '▸' }, priority = 1 },
+  mappings = { apply = '', reset = '', textobject = '', goto_first = '', goto_prev = '', goto_next = '', goto_last = '' },
+}
+vim.keymap.set('n', '<leader>tg', function() diff.toggle_overlay(0) end, { desc = '[T]oggle [g]it diff overlay' })

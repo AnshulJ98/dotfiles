@@ -181,13 +181,30 @@ local function scroll_preview(keys)
   end
 end
 
-local wheel_ns = api.nvim_create_namespace 'picker-wheel'
 local wheel_scroll = {
   [vim.keycode '<ScrollWheelDown>'] = scroll_preview '<C-d>',
   [vim.keycode '<ScrollWheelUp>'] = scroll_preview '<C-u>',
   [vim.keycode '<ScrollWheelLeft>'] = scroll_preview 'zH',
   [vim.keycode '<ScrollWheelRight>'] = scroll_preview 'zL',
 }
+
+-- mini.pick (checked at 1345d19 and c39cb5e) stops on any mouse event outside its list,
+-- judged by v:mouse_winid after its getcharstr() call. Neovim 0.13 no longer runs vim.on_key
+-- for keys getchar consumes, so the wheel is handled in getcharstr itself: while a picker is
+-- open it keeps reading past a wheel event outside the list, scrolling the preview when the
+-- pointer is over it. Wrapped at load, since mini.pick is already inside its first
+-- getcharstr() call when MiniPickStart runs.
+local getcharstr = vim.fn.getcharstr
+vim.fn.getcharstr = function(...)
+  while true do
+    local char = getcharstr(...)
+    local scroll = wheel_scroll[char]
+    if not scroll or not pick.is_picker_active() then return char end
+    local win = vim.v.mouse_winid
+    if win == pick.get_picker_state().windows.main then return char end
+    if win == side.win then scroll() end
+  end
+end
 
 local group = api.nvim_create_augroup('picker-side-preview', { clear = true })
 api.nvim_create_autocmd('User', {
@@ -217,24 +234,12 @@ api.nvim_create_autocmd('User', {
     vim.wo[side.backdrop].winhighlight = 'NormalFloat:Normal'
     side.timer = assert(vim.uv.new_timer())
     side.timer:start(0, 60, vim.schedule_wrap(show))
-    vim.on_key(function(key)
-      local scroll = wheel_scroll[key]
-      if not scroll then return end
-      local win = vim.fn.getmousepos().winid
-      if win == main then return end
-      if win ~= side.win then return '' end
-      vim.schedule(function()
-        if side.win == win then scroll() end
-      end)
-      return ''
-    end, wheel_ns)
   end,
 })
 api.nvim_create_autocmd('User', {
   group = group,
   pattern = 'MiniPickStop',
   callback = function()
-    vim.on_key(nil, wheel_ns)
     if side.timer then
       side.timer:stop()
       side.timer:close()
