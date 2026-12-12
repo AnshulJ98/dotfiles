@@ -9,7 +9,9 @@ vim.diagnostic.config {
   -- Hints and infos stay off the sign column, which breakpoints share.
   signs = { severity = { min = vim.diagnostic.severity.WARN } },
 
-  virtual_text = true,
+  -- Message text only on the cursor's line; squiggles and signs mark the rest.
+  -- <leader>tv cycles this with all lines and off.
+  virtual_text = { current_line = true },
   virtual_lines = false,
 
   -- Auto open the float, so you can easily read the errors when jumping with `[d` and `]d`
@@ -35,6 +37,18 @@ vim.api.nvim_create_user_command('DiffTool', function(o)
 end, { nargs = '*', complete = 'file' })
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
 vim.keymap.set('n', '<leader>td', function() vim.diagnostic.enable(not vim.diagnostic.is_enabled()) end, { desc = '[T]oggle [D]iagnostics' })
+local virtual_text_modes = {
+  { name = 'cursor line', value = { current_line = true } },
+  { name = 'all lines', value = true },
+  { name = 'off', value = false },
+}
+local virtual_text_mode = 1
+vim.keymap.set('n', '<leader>tv', function()
+  virtual_text_mode = virtual_text_mode % #virtual_text_modes + 1
+  local mode = virtual_text_modes[virtual_text_mode]
+  vim.diagnostic.config { virtual_text = mode.value }
+  vim.notify('Diagnostic text: ' .. mode.name)
+end, { desc = '[T]oggle diagnostic [V]irtual text: cursor line, all, off' })
 
 vim.keymap.set('n', '[q', '<cmd>cprev<CR>', { desc = 'Previous quickfix' })
 vim.keymap.set('n', ']q', '<cmd>cnext<CR>', { desc = 'Next quickfix' })
