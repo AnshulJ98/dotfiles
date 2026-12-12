@@ -30,10 +30,14 @@ local function publish()
 end
 
 local group = api.nvim_create_augroup('kitty-buffers', { clear = true })
-api.nvim_create_autocmd(
-  { 'BufEnter', 'BufAdd', 'BufDelete', 'BufModifiedSet', 'BufFilePost', 'WinEnter', 'TabEnter', 'TabClosed', 'VimResume' },
-  { group = group, callback = vim.schedule_wrap(publish) }
-)
+local update = vim.schedule_wrap(publish)
+local events = { 'BufEnter', 'BufAdd', 'BufDelete', 'BufFilePost', 'WinEnter', 'TabEnter', 'TabClosed', 'VimResume' }
+if vim.fn.exists '##BufModifiedSet' == 1 then
+  events[#events + 1] = 'BufModifiedSet'
+else
+  api.nvim_create_autocmd('OptionSet', { group = group, pattern = 'modified', callback = update })
+end
+api.nvim_create_autocmd(events, { group = group, callback = update })
 -- An empty value: the row draws nothing for a pane nvim has left.
 api.nvim_create_autocmd({ 'VimLeavePre', 'VimSuspend' }, {
   group = group,
