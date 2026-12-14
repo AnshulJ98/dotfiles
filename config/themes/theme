@@ -14,6 +14,7 @@ T=$(dirname "$(realpath "$0")")
 usage() {
   cat <<'EOF'
 Usage: theme [name]
+       theme --import-rex
        theme -h | --help
 
 With no name, list installed themes (* marks the active one).
@@ -21,7 +22,11 @@ With a name, switch the shared theme and reload supported apps.
 
 Example: theme void-ink
 
-Reloads kitty, nvim, JankyBorders, Vicinae and cava; rebuilds bat's cache.
+On a fresh Mac, open Rex, enable Settings > General > Remote Control,
+then run theme --import-rex once. It imports all palettes and selects
+the shared theme. Normal switches change Rex's light/dark mode too.
+
+Reloads Rex (Mac), kitty, nvim, JankyBorders, Vicinae and cava; rebuilds bat's cache.
 Restart yazi, lazygit, hunk, btop and Marta. In pi, run /reload.
 Open a new shell after first installation for shell and lazygit settings.
 EOF
@@ -45,7 +50,33 @@ if [ $# -ne 1 ]; then
   echo 'usage: theme [name]' >&2
   exit 1
 fi
+rex_theme() (
+  # shellcheck source=/dev/null
+  . "$T/../rex/mac.sh" || return 1
+  local file target=$1
+  if [ "$target" = --import-rex ]; then
+    target=$(readlink "$T/current") || return 1
+    target=${target##*/}
+    if [ ! -f "$T/rex/$target" ]; then
+      echo "theme: missing Rex palette for '$target'" >&2
+      return 1
+    fi
+    for file in "$T"/rex/*; do
+      rex_do client.theme.import "path=$file" || return 1
+    done
+  fi
+  rex_do client.theme.change "name=$target"
+)
+
 name=$1
+if [ "$name" = --import-rex ]; then
+  if [ "$(uname -s)" != Darwin ]; then
+    echo 'theme: import Rex themes on the Mac' >&2
+    exit 1
+  fi
+  rex_theme "$name"
+  exit 0
+fi
 case "$name" in
 '' | *[!a-z0-9-]*)
   echo "theme: invalid name '$name'" >&2
@@ -69,6 +100,9 @@ mkdir -p "$HOME/.pi/agent/themes"
 ln -sfn "$T/$name/pi.json" "$HOME/.pi/agent/themes/current.json"
 
 warn() { echo "theme: $*" >&2; }
+if [ "$(uname -s)" = Darwin ] && command -v rex >/dev/null && pgrep -x Rex >/dev/null; then
+  rex_theme "$name" || warn "Rex did not reload; check Remote Control and imported themes"
+fi
 pkill -USR1 -x kitty || true # kitty reloads its config on SIGUSR1; no process is fine.
 pkill -USR2 -x cava || true  # cava reloads its colours on SIGUSR2.
 . "$T/$name/colors.sh"

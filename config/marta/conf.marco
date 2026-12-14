@@ -44,12 +44,12 @@ fonts {
 
 gadgets [
     {
-        id "gadget.action.kitty.here"
-        name "Open kitty Here"
+        id "gadget.action.rex.here"
+        name "Open Rex Here"
         type "executable"
 
         executable "/usr/bin/open"
-        args [ "-a" "kitty" "${active.folder.path}" ]
+        args [ "-a" "Rex" "${active.folder.path}" ]
     }
 ]
 
@@ -57,5 +57,5 @@ keyBindings {
     "Left" { id "core.go.up" }
     "Right" { id "core.open.directory" }
 
-    "F11" "gadget.action.kitty.here"
+    "F11" "gadget.action.rex.here"
 }

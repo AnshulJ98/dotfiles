@@ -45,6 +45,32 @@ Manual steps afterwards:
 |------|---------|
 | GitHub auth | `gh auth login` |
 | SSH key | `ssh-keygen -t ed25519 -C "joshianshul98@gmail.com"` |
+| Rex (optional) | Follow the setup below. |
+
+**Rex setup (optional):**
+
+- On both servers (Mac and winpc), `install.sh` only links
+  `config/rex/init.lua` to `~/.config/rex/init.lua` for Rex; it does not
+  install the app or apply Mac preferences. On each running server, run
+  `rex config reload` locally.
+- Fresh Mac: install Rex and its CLI, Iosevka Term and Iosevka Nerd Font.
+  Open Rex and enable Settings > General > Remote Control. From this repo,
+  run `bash config/rex/setup.sh` to apply Mac preferences (including
+  Developer Mode for New Quick Switcher), then `theme --import-rex` once.
+  Use `theme NAME` thereafter.
+- Manually set the global Quick Terminal shortcut to Ctrl+Opt+T and use
+  File > Add Remote Host to add winpc via SSH. Optionally enable
+  Developer > Experimental Features > Advanced appearance for
+  blur/transparency.
+
+**File-open defaults:** On a new Mac, inspect current file handlers, propose
+differences, and ask before applying them. Keep Neovim where configured
+(terminal and Git); use Zed as the macOS fallback for plain text, Markdown,
+code, scripts, and config (e.g. JSON/YAML/TOML, Lua), explicitly including
+`.ts` and `.tsx`. macOS can treat `.ts` as video: use Open With VLC for
+actual `.ts` videos. Keep local HTML in the browser and CSV/TSV in Numbers.
+Other formats and web links keep their apps; set no blanket default for
+generic data.
 
 ## pi: generated AGENTS files
 

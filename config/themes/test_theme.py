@@ -53,6 +53,7 @@ class ThemeTests(unittest.TestCase):
             self.themes,
             ignore=shutil.ignore_patterns("current", "test_theme.py", "__pycache__"),
         )
+        (self.base / "rex").symlink_to(ROOT.parent / "rex")
         self.home = self.base / "home"
         self.home.mkdir()
         self.bin = self.base / "bin"
@@ -76,6 +77,15 @@ class ThemeTests(unittest.TestCase):
                 'if [ "$(basename "$0")" = "$FAIL_APP" ]; then exit 1; fi\n'
             )
             file.chmod(0o755)
+        rex = self.bin / "rex"
+        rex.write_text(
+            '#!/bin/sh\necho "rex $*" >> "$APP_LOG"\n'
+            'case "$*" in\n'
+            '  *"client ls"*) echo "$REX_CLIENTS" ;;\n'
+            '  *) [ "$FAIL_APP" != rex ] ;;\n'
+            "esac\n"
+        )
+        rex.chmod(0o755)
         # install.sh's pip step is a network install, faked like brew; other python3 calls stay real.
         python = self.bin / "python3"
         python.write_text(
@@ -91,6 +101,22 @@ class ThemeTests(unittest.TestCase):
             USER="theme-test",
             APP_LOG=str(self.base / "apps.log"),
             FAIL_APP="",
+            REX_CLIENTS=json.dumps(
+                {
+                    "clients": [
+                        {
+                            "client_id": device,
+                            "connection_state": state,
+                            "info": {"kind": "app", "platform": platform},
+                        }
+                        for device, platform, state in (
+                            ("tablet", "ios", "connected"),
+                            ("old", "macos", "lost"),
+                            ("mac", "macos", "connected"),
+                        )
+                    ]
+                }
+            ),
         )
         (self.themes / "current").symlink_to("midnightvoid")
 
@@ -352,6 +378,112 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("bat cache --build", calls)
         self.assertIn("pkill -USR2 -x cava", calls)
 
+        if os.uname().sysname == "Darwin":
+            for name in NAMES:
+                self.assertIn(f"-C mac do client.theme.change name={name}\n", calls)
+            self.assertNotIn("client.theme.import", calls)
+        else:
+            self.assertNotIn("rex ", calls)
+
+    def fake_system(self, system):
+        uname = self.bin / "uname"
+        uname.write_text(f"#!/bin/sh\necho {system}\n")
+        uname.chmod(0o755)
+
+    def import_rex(self, system="Darwin"):
+        self.fake_system(system)
+        return self.run_theme("--import-rex")
+
+    def run_rex_setup(self, system="Darwin"):
+        self.fake_system(system)
+        return subprocess.run(
+            ["bash", str(self.base / "rex/setup.sh")],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+
+    def test_rex_setup_targets_only_mac_without_toggling_or_importing(self):
+        self.env.update(REX_SERVER="winpc", REX_CLIENT="tablet")
+        result = self.run_rex_setup()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = (self.base / "apps.log").read_text().splitlines()
+        self.assertIn("client ls", calls[0])
+        for call in calls[1:]:
+            self.assertIn("-C mac do client.setting.", call)
+            self.assertIn(" value=", call)
+        settings = "\n".join(calls[1:])
+        self.assertIn("typography.font value=Iosevka Term", settings)
+        self.assertIn("keyboard.option value=sends_alt", settings)
+        self.assertIn("experimental.new_quick_switcher value=true", settings)
+
+    def test_rex_setup_refuses_linux_and_stops_after_a_failed_action(self):
+        self.assertNotEqual(self.run_rex_setup("Linux").returncode, 0)
+        self.assertFalse((self.base / "apps.log").exists())
+        self.env["FAIL_APP"] = "rex"
+        self.assertNotEqual(self.run_rex_setup().returncode, 0)
+        self.assertEqual((self.base / "apps.log").read_text().count(" do "), 1)
+
+    def test_rex_import_is_mac_only(self):
+        self.assertNotEqual(self.import_rex("Linux").returncode, 0)
+        self.assertFalse((self.base / "apps.log").exists())
+
+    def test_import_rex_selects_shared_theme_without_reloading_other_apps(self):
+        result = self.import_rex()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = (self.base / "apps.log").read_text().splitlines()
+        self.assertEqual(
+            [line.split(" -C ")[-1] for line in calls if " do " in line],
+            [f"mac do client.theme.import path={self.themes}/rex/{n}" for n in NAMES]
+            + ["mac do client.theme.change name=midnightvoid"],
+        )
+        self.assertTrue(all(line.startswith("rex ") for line in calls))
+        self.assertFalse((self.home / ".pi").exists())
+        self.assertEqual(os.readlink(self.themes / "current"), "midnightvoid")
+
+    def test_rex_import_refuses_missing_or_ambiguous_mac(self):
+        clients = json.loads(self.env["REX_CLIENTS"])["clients"]
+        for apps in (clients[:2], clients + [dict(clients[-1], client_id="other")]):
+            self.env["REX_CLIENTS"] = json.dumps({"clients": apps})
+            result = self.import_rex()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn(" do ", (self.base / "apps.log").read_text())
+
+    def test_rex_import_stops_on_first_failure(self):
+        self.env["FAIL_APP"] = "rex"
+        self.assertNotEqual(self.import_rex().returncode, 0)
+        calls = (self.base / "apps.log").read_text()
+        self.assertEqual(calls.count("client.theme.import"), 1)
+        self.assertNotIn("client.theme.change", calls)
+
+    def test_rex_palette_files(self):
+        self.assertEqual(sorted(p.name for p in (ROOT / "rex").iterdir()), list(NAMES))
+        for name in NAMES:
+            with self.subTest(name=name):
+                lines = (ROOT / "rex" / name).read_text().lower().splitlines()
+                colors = dict(
+                    re.findall(
+                        r"(?m)^(\w+)\s+(#[0-9a-f]{6})",
+                        (ROOT / name / "kitty.conf").read_text().lower(),
+                    )
+                )
+                for key, field in (
+                    ("foreground", "foreground"),
+                    ("background", "background"),
+                    ("cursor", "cursor-color"),
+                    ("cursor_text_color", "cursor-text"),
+                    ("selection_background", "selection-background"),
+                ):
+                    self.assertIn(f"{field} = {colors[key]}", lines)
+                palette = [line for line in lines if line.startswith("palette")]
+                self.assertEqual(len(palette), 256)
+                for i, line in enumerate(palette):
+                    self.assertRegex(line, rf"^palette = {i}=#[0-9a-f]{{6}}$")
+                    if f"color{i}" in colors:
+                        self.assertEqual(line, f"palette = {i}={colors[f'color{i}']}")
+
     def test_rejects_invalid_name_and_extra_arguments_without_changes(self):
         # A real sibling directory containing a kitty.conf must not be sourceable.
         outside = self.base / "outside"
@@ -395,13 +527,38 @@ class ThemeTests(unittest.TestCase):
         (dot / "config/pi/themes").mkdir(parents=True)
         # The Linux package step, like brew, is a boundary: stubbed, never run.
         (dot / "linux-tools.sh").write_text("")
-        return dot
-
-    def test_installer_initialises_and_preserves_selection_on_rerun(self):
-        dot = self.fake_dotfiles()
         (dot / "config/vicinae").mkdir()
         (dot / "config/vicinae/base.json").write_text("{}\n")
         (dot / "config/themes").symlink_to(self.themes)
+        return dot
+
+    def test_installer_links_only_rex_config_and_backs_up_once(self):
+        dot = self.fake_dotfiles()
+        (dot / "config/rex").symlink_to(ROOT.parent / "rex")
+        dest = self.home / ".config/rex/init.lua"
+        dest.parent.mkdir(parents=True)
+        dest.write_text("-- previous config\n")
+        for _ in range(2):
+            result = subprocess.run(
+                ["bash", str(ROOT.parents[1] / "install.sh")],
+                env=dict(self.env, DOT=str(dot)),
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(dest.is_symlink())
+            self.assertTrue(dest.samefile(ROOT.parent / "rex/init.lua"))
+        self.assertEqual(
+            [p.read_text() for p in dest.parent.glob("init.lua.bak.*")],
+            ["-- previous config\n"],
+        )
+        self.assertFalse(dest.parent.is_symlink())
+        self.assertNotIn("rex ", (self.base / "apps.log").read_text())
+
+    def test_installer_initialises_and_preserves_selection_on_rerun(self):
+        dot = self.fake_dotfiles()
         self.env["DOT"] = str(dot)
         installer = ROOT.parents[1] / "install.sh"
         for selected in (None, "ayu-ink"):
@@ -426,9 +583,6 @@ class ThemeTests(unittest.TestCase):
 
     def test_installer_recovers_from_a_theme_deleted_from_the_repo(self):
         dot = self.fake_dotfiles()
-        (dot / "config/vicinae").mkdir()
-        (dot / "config/vicinae/base.json").write_text("{}\n")
-        (dot / "config/themes").symlink_to(self.themes)
         self.env["DOT"] = str(dot)
         bat = self.home / ".config/bat/themes"
         vicinae = self.home / ".local/share/vicinae/themes"
