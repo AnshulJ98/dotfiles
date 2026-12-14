@@ -1,5 +1,3 @@
--- Loads before config.picker, which uses mini.pick and mini.extra from here.
-
 vim.pack.add { 'https://github.com/nvim-mini/mini.nvim' }
 
 -- Folders mini.icons has no icon for, from the TypeScript projects; each is a
@@ -45,10 +43,6 @@ require('mini.surround').setup()
 -- breakpoint toggle, so a <leader>b… key would make it wait for a second key.
 require('mini.bufremove').setup()
 vim.keymap.set('n', '<leader>c', function() MiniBufremove.delete() end, { desc = '[C]lose buffer, keep the window' })
-
--- Records the files you visit; <leader>sv (config.picker) lists this
--- directory's by how often and how recently.
-require('mini.visits').setup()
 
 -- Hex colours like #22d3b1 get their own colour as background. TODO:, FIXME:,
 -- HACK: and NOTE: are painted wherever they appear, not only in comments.

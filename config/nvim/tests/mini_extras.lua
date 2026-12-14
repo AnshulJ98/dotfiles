@@ -1,12 +1,11 @@
--- mini.visits, mini.hipatterns, mini.splitjoin, mini.jump2d and
--- mini.indentscope: their keys, hex colours and keywords (TODO: and the like)
--- painted by hipatterns, and the scope indentscope finds.
+-- mini.hipatterns, mini.splitjoin, mini.jump2d and mini.indentscope: their
+-- keys, hex colours and keywords (TODO: and the like) painted by hipatterns,
+-- and the scope indentscope finds.
 vim.opt.runtimepath:prepend(vim.fn.getcwd() .. '/config/nvim')
 vim.g.mapleader = ' '
 dofile 'config/nvim/lua/config/mini.lua'
-dofile 'config/nvim/lua/config/picker.lua'
 
-for key, want in pairs { ['<leader>sv'] = 'isited files', ['<leader>j'] = '2d jumping', gS = 'arguments' } do
+for key, want in pairs { ['<leader>j'] = '2d jumping', gS = 'arguments' } do
   local desc = vim.fn.maparg(key, 'n', false, true).desc or ''
   assert(desc:find(want, 1, true), key .. ' must be mapped (' .. want .. '), saw desc ' .. vim.inspect(desc))
 end
@@ -34,4 +33,4 @@ vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'if a then', '  b()', '  c()', '
 local body = MiniIndentscope.get_scope(2).body
 assert(body.top == 2 and body.bottom == 3, 'the scope of line 2 must be lines 2-3, saw ' .. vim.inspect(body))
 assert(vim.fn.maparg('ii', 'o') ~= '', 'ii must select the indent scope')
-print 'PASS: visits, jump2d and splitjoin keys mapped; hipatterns paints hex colours and TODO:; indentscope finds the scope'
+print 'PASS: jump2d and splitjoin keys mapped; hipatterns paints hex colours and TODO:; indentscope finds the scope'
