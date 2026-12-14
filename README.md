@@ -46,6 +46,15 @@ Manual steps afterwards:
 | GitHub auth | `gh auth login` |
 | SSH key | `ssh-keygen -t ed25519 -C "joshianshul98@gmail.com"` |
 
+**File-open defaults:** On a new Mac, inspect current file handlers, propose
+differences, and ask before applying them. Keep Neovim where configured
+(terminal and Git); use Zed as the macOS fallback for plain text, Markdown,
+code, scripts, and config (e.g. JSON/YAML/TOML, Lua), explicitly including
+`.ts` and `.tsx`. macOS can treat `.ts` as video: use Open With VLC for
+actual `.ts` videos. Keep local HTML in the browser and CSV/TSV in Numbers.
+Other formats and web links keep their apps; set no blanket default for
+generic data.
+
 ## pi: generated AGENTS files
 
 `config/pi/agents-md/` holds instruction fragments. `build-agents.sh`
