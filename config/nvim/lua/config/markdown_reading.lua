@@ -1,7 +1,6 @@
 -- Reading view for markdown, on md-render.nvim. <leader>mr swaps the window
 -- between source and a read-only rendering with plain-size headings;
--- <leader>ms does the same with scaled headings (kitty's text-sizing protocol);
--- <leader>mo opens the scaled rendering in a kitty overlay instead.
+-- <leader>ms does the same with scaled headings (kitty's text-sizing protocol).
 -- Unlike render-markdown's wrapped tables (virt_lines over conceal_lines), every
 -- screen row here is a buffer line, so j/k and <C-d> move one row at a time.
 local MARGIN = 3 -- columns each side, about VS Code's 26px preview padding
@@ -61,10 +60,10 @@ vim.api.nvim_set_decoration_provider(band_ns, {
 local function fit(win) vim.g.md_render_max_width = math.max(20, vim.api.nvim_win_get_width(win) - 2 * MARGIN) end
 
 -- Scaling is md-render's one global switch, set before each toggle: heading
--- rows are reserved when the rendering is built. The overlay always scales.
+-- rows are reserved when the rendering is built.
 local function toggle(scaled)
   local ok, text_size = pcall(require, 'md-render.text_size')
-  if ok and not vim.env.MD_READING_OVERLAY then text_size.setup { enabled = scaled } end
+  if ok then text_size.setup { enabled = scaled } end
   vim.cmd.MdRender 'toggle'
 end
 
@@ -76,39 +75,6 @@ end
 local function map_toggles(buf)
   vim.keymap.set('n', '<leader>mr', function() toggle(false) end, { buffer = buf, desc = '[M]arkdown [R]eading view' })
   vim.keymap.set('n', '<leader>ms', function() toggle(true) end, { buffer = buf, desc = '[M]arkdown reading view, [S]caled headings' })
-end
-
-local function overlay(buf)
-  vim.cmd 'silent update'
-  local cmd = {
-    'kitten',
-    '@',
-    'launch',
-    '--type=overlay',
-    '--title',
-    'md reading',
-    '--cwd',
-    vim.fn.getcwd(),
-    '--env',
-    'MD_READING_OVERLAY=1',
-  }
-  -- Over the kitty window nvim runs in, not over whichever window has focus.
-  if vim.env.KITTY_WINDOW_ID then vim.list_extend(cmd, { '--match', 'id:' .. vim.env.KITTY_WINDOW_ID }) end
-  if vim.env.NVIM_APPNAME then vim.list_extend(cmd, { '--env', 'NVIM_APPNAME=' .. vim.env.NVIM_APPNAME }) end
-  vim.list_extend(cmd, {
-    vim.fn.exepath 'nvim',
-    '-R',
-    '-n',
-    '+' .. vim.fn.line '.',
-    -- After UIEnter: md-render probes the terminal, which needs the UI attached.
-    '-c',
-    'autocmd UIEnter * ++once lua vim.schedule(function() vim.cmd.MdRender "toggle" end)',
-    vim.api.nvim_buf_get_name(buf),
-  })
-  vim.system(cmd, { text = true }, function(result)
-    if result.code == 0 then return end
-    vim.schedule(function() vim.notify('Reading overlay: ' .. vim.trim(result.stderr), vim.log.levels.ERROR) end)
-  end)
 end
 
 local group = vim.api.nvim_create_augroup('markdown-reading', { clear = true })
@@ -129,7 +95,7 @@ vim.api.nvim_create_autocmd('FileType', {
       if ok_du then display_utils.supports_osc8 = function() return false end end
       local ok_ts, text_size = pcall(require, 'md-render.text_size')
       -- In place, headings stay plain unless <leader>ms asks: in kitty each scroll drops them to plain size until md-render repaints.
-      if ok_ts and not vim.env.MD_READING_OVERLAY then text_size.setup { enabled = false } end
+      if ok_ts then text_size.setup { enabled = false } end
       -- md-render scales # to ###### at 2, 1.75, 1.5, 1.4, 1.25 and 1.17x, so #
       -- and ## read as the same size. VS Code's preview steps 2, 1.5, 1.25 and
       -- then body size; ## and ### borrow md-render's 1.5x and 1.25x specs and
@@ -145,16 +111,6 @@ vim.api.nvim_create_autocmd('FileType', {
       vim.api.nvim_create_autocmd('ColorScheme', { group = group, callback = highlights })
     end
     map_toggles(ev.buf)
-    if vim.env.KITTY_LISTEN_ON then
-      vim.keymap.set('n', '<leader>mo', function() overlay(ev.buf) end, { buffer = ev.buf, desc = '[M]arkdown reading [O]verlay (kitty)' })
-    elseif vim.env.SSH_CONNECTION then
-      -- Over ssh kitty's socket is on the Mac: a box window's watcher (config/kitty/workspaces.py) opens the overlay on this host.
-      vim.keymap.set('n', '<leader>mo', function()
-        vim.cmd 'silent update'
-        local report = vim.fn.line '.' .. ':' .. vim.api.nvim_buf_get_name(ev.buf)
-        vim.api.nvim_ui_send('\027]1337;SetUserVar=zmdread=' .. vim.base64.encode(report) .. '\007')
-      end, { buffer = ev.buf, desc = '[M]arkdown reading [O]verlay (kitty box window)' })
-    end
   end,
 })
 
@@ -213,7 +169,6 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
     vim.opt_local.fillchars:append { eob = ' ' }
     fit(vim.api.nvim_get_current_win())
     map_toggles(ev.buf)
-    if vim.env.MD_READING_OVERLAY then vim.keymap.set('n', 'q', '<cmd>qa!<CR>', { buffer = ev.buf, desc = 'Close the reading overlay' }) end
 
     -- Open every table expanded (cells wrap, as `za` does) rather than cut off
     -- with `…`. md-render has no option for this, so it reaches into the
@@ -245,7 +200,7 @@ vim.api.nvim_create_autocmd('WinResized', {
   desc = 'Keep the reading view at window width',
   group = group,
   callback = function()
-    -- A `:doautocmd WinResized` (kitty-scrollback fires one) has no window list.
+    -- A `:doautocmd WinResized` has no window list.
     for _, win in ipairs(vim.v.event.windows or vim.api.nvim_list_wins()) do
       if vim.api.nvim_win_is_valid(win) and vim.b[vim.api.nvim_win_get_buf(win)].md_render then fit(win) end
     end

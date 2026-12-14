@@ -64,24 +64,11 @@ local debug_shell = {
   skipFiles = { '<node_internals>/**', '**/node_modules/**' },
 }
 
--- Same shell in a new kitty OS window. js-debug polls the processId returned
--- by runInTerminal and terminates the session when it exits, so the launcher
--- must outlive the window; `kitten @ launch` returns at once and fails.
--- --single-instance with --wait-for-single-instance-window-close blocks until
--- the window closes and carries env and cwd across the handoff.
-local debug_shell_kitty = vim.tbl_extend('force', debug_shell, { name = 'Debug shell (kitty window)', console = 'externalTerminal' })
-dap.defaults['pwa-node'].external_terminal = {
-  command = 'kitty',
-  args = { '--single-instance', '--wait-for-single-instance-window-close' },
-}
-
 vim.keymap.set('n', '<leader>ds', function() dap.run(debug_shell) end, { desc = 'Debug: debug [S]hell (split)' })
-vim.keymap.set('n', '<leader>dS', function() dap.run(debug_shell_kitty) end, { desc = 'Debug: debug [S]hell (kitty window)' })
 
 for _, lang in ipairs { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact' } do
   dap.configurations[lang] = {
     debug_shell,
-    debug_shell_kitty,
     {
       type = 'pwa-node',
       request = 'launch',

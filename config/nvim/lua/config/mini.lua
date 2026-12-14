@@ -50,10 +50,19 @@ vim.keymap.set('n', '<leader>c', function() MiniBufremove.delete() end, { desc =
 -- directory's by how often and how recently.
 require('mini.visits').setup()
 
--- Hex colours like #22d3b1 get their own colour as background. Comment
--- keywords (TODO, FIXME, ...) stay with todo-comments, which also has :TodoQuickFix.
+-- Hex colours like #22d3b1 get their own colour as background. TODO:, FIXME:,
+-- HACK: and NOTE: are painted wherever they appear, not only in comments.
 local hipatterns = require 'mini.hipatterns'
-hipatterns.setup { highlighters = { hex_color = hipatterns.gen_highlighter.hex_color() } }
+local function keyword(word, group) return { pattern = '%f[%w]()' .. word .. '():', group = group } end
+hipatterns.setup {
+  highlighters = {
+    hex_color = hipatterns.gen_highlighter.hex_color(),
+    fixme = keyword('FIXME', 'MiniHipatternsFixme'),
+    hack = keyword('HACK', 'MiniHipatternsHack'),
+    todo = keyword('TODO', 'MiniHipatternsTodo'),
+    note = keyword('NOTE', 'MiniHipatternsNote'),
+  },
+}
 
 -- gS toggles the arguments under the cursor between one line and
 -- several (its default key).

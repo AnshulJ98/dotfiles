@@ -1,9 +1,6 @@
 vim.pack.add { 'https://github.com/NMAC427/guess-indent.nvim' }
 require('guess-indent').setup {}
 
-vim.pack.add { 'https://github.com/mikesmithgh/kitty-scrollback.nvim' }
-require('kitty-scrollback').setup()
-
 vim.pack.add { 'https://github.com/folke/which-key.nvim' }
 require('which-key').setup {
   delay = 0,
@@ -46,11 +43,10 @@ require('which-key').setup {
 -- [[ smart-splits ]]
 -- Directional window management: resize moves the divider in the pressed
 -- direction from whichever side the cursor is on, instead of wider/narrower.
--- Alt+hjkl is owned by AeroSpace and Ctrl+Shift+h by kitty-scrollback, so
--- resize sits under <leader>w; <leader>wr opens which-key's Hydra mode so
+-- Alt+hjkl is owned by AeroSpace, so resize sits under <leader>w; <leader>wr opens which-key's Hydra mode so
 -- hjkl can be tapped repeatedly until <Esc>.
 -- v3 ships no multiplexer backends and detects none, so navigation stays
--- inside nvim; kitty panes keep their own keys.
+-- inside nvim; Rex panes keep their own keys.
 vim.pack.add { { src = 'https://github.com/smart-splits-nvim/smart-splits.nvim', version = vim.version.range '3' } }
 local splits = require 'smart-splits'
 splits.setup {

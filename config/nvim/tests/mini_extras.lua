@@ -1,5 +1,5 @@
 -- mini.visits, mini.hipatterns, mini.splitjoin and mini.jump2d: their keys, and
--- hex colours painted by hipatterns while comment keywords are left to todo-comments.
+-- hex colours and comment keywords (TODO: and the like) painted by hipatterns.
 vim.opt.runtimepath:prepend(vim.fn.getcwd() .. '/config/nvim')
 vim.g.mapleader = ' '
 dofile 'config/nvim/lua/config/mini.lua'
@@ -23,6 +23,9 @@ local function painted()
   return #marks > 0
 end
 vim.wait(1000, painted, 20) -- hipatterns paints on a later loop turn
-assert(#marks == 1, 'exactly the hex colour must be highlighted, saw ' .. #marks .. ' marks')
-assert(marks[1][3] == 16, 'the mark must start at the hex colour, saw column ' .. marks[1][3])
-print 'PASS: visits, jump2d and splitjoin keys mapped; hipatterns paints hex colours only'
+vim.wait(1000, function() return painted() and #marks == 2 end, 20)
+assert(#marks == 2, 'the hex colour and TODO must be highlighted, saw ' .. #marks .. ' marks')
+table.sort(marks, function(a, b) return a[3] < b[3] end)
+assert(marks[1][3] == 16, 'the first mark must start at the hex colour, saw column ' .. marks[1][3])
+assert(marks[2][3] == 28, 'the second mark must start at TODO, saw column ' .. marks[2][3])
+print 'PASS: visits, jump2d and splitjoin keys mapped; hipatterns paints hex colours and TODO:'
