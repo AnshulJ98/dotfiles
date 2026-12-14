@@ -103,6 +103,8 @@ clone_plugin https://github.com/zsh-users/zsh-autosuggestions.git zsh-autosugges
 # 4. ~/.config/* -------------------------------------------------------------
 mkdir -p "$HOME/.config"
 link "$DOT/config/nvim" "$HOME/.config/nvim"
+# The session's server supplies Rex bindings, including for a Mac viewing winpc.
+link "$DOT/config/rex/init.lua" "$HOME/.config/rex/init.lua"
 # The kitty workspace layer is its own repo, cloned beside this one. It is edited there, so an
 # existing clone is left as it is.
 KW="${KITTY_WORKSPACES:-$(dirname "$DOT")/kitty-workspaces}"
@@ -183,7 +185,7 @@ fi
 if [ "$OS" = Darwin ]; then
   # Marta's folder also holds plugin state, so link its files, not the folder.
   # conf.marco can't hold comments (Marco rejects // and /* */ and falls back to
-  # defaults). Its F11 runs a kitty gadget because environment.terminal only
+  # defaults). Its F11 runs a Rex gadget because environment.terminal only
   # accepts Terminal or iTerm.
   MARTA="$HOME/Library/Application Support/org.yanex.marta"
   link "$DOT/config/marta/conf.marco" "$MARTA/conf.marco"
