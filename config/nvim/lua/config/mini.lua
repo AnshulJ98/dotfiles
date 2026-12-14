@@ -64,6 +64,15 @@ hipatterns.setup {
   },
 }
 
+-- A line down the indent scope the cursor is in. `ii`/`ai` select that scope
+-- and `[i`/`]i` jump to its ends (the defaults).
+require('mini.indentscope').setup { symbol = '│' }
+-- md-render's reading view indents its text; a guide there is noise.
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'md-render',
+  callback = function(event) vim.b[event.buf].miniindentscope_disable = true end,
+})
+
 -- gS toggles the arguments under the cursor between one line and
 -- several (its default key).
 require('mini.splitjoin').setup()

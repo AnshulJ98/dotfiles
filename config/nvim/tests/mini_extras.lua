@@ -1,5 +1,6 @@
--- mini.visits, mini.hipatterns, mini.splitjoin and mini.jump2d: their keys, and
--- hex colours and comment keywords (TODO: and the like) painted by hipatterns.
+-- mini.visits, mini.hipatterns, mini.splitjoin, mini.jump2d and
+-- mini.indentscope: their keys, hex colours and keywords (TODO: and the like)
+-- painted by hipatterns, and the scope indentscope finds.
 vim.opt.runtimepath:prepend(vim.fn.getcwd() .. '/config/nvim')
 vim.g.mapleader = ' '
 dofile 'config/nvim/lua/config/mini.lua'
@@ -28,4 +29,9 @@ assert(#marks == 2, 'the hex colour and TODO must be highlighted, saw ' .. #mark
 table.sort(marks, function(a, b) return a[3] < b[3] end)
 assert(marks[1][3] == 16, 'the first mark must start at the hex colour, saw column ' .. marks[1][3])
 assert(marks[2][3] == 28, 'the second mark must start at TODO, saw column ' .. marks[2][3])
-print 'PASS: visits, jump2d and splitjoin keys mapped; hipatterns paints hex colours and TODO:'
+
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'if a then', '  b()', '  c()', 'end' })
+local body = MiniIndentscope.get_scope(2).body
+assert(body.top == 2 and body.bottom == 3, 'the scope of line 2 must be lines 2-3, saw ' .. vim.inspect(body))
+assert(vim.fn.maparg('ii', 'o') ~= '', 'ii must select the indent scope')
+print 'PASS: visits, jump2d and splitjoin keys mapped; hipatterns paints hex colours and TODO:; indentscope finds the scope'
