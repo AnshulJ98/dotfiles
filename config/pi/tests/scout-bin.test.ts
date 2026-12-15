@@ -42,10 +42,8 @@ const SPEC =
 // provider-error (exits non-zero; a worker writes run ended: error),
 // blocked (a worker digest with a step left under Blocked on me),
 // trailing (a session with an answer, then a short reply to a late message; prints only the last, as pi -p does),
-// verdict (prints a sensors verdict line of its own, as a non -p pi would), error (a failed run, as scout-pane.ts reports it: rc 1 in SCOUT_PANE_RC, reason in the digest)
+// verdict (prints a sensors verdict line of its own)
 const FAKE_PI = `#!/usr/bin/env bash
-# In a pane, extensions/scout-pane.ts writes the digest to SCOUT_DIGEST; stand in for it
-[ -n "$SCOUT_DIGEST" ] && exec >"$SCOUT_DIGEST"
 args="$*"
 dir=""
 while [ $# -gt 0 ]; do [ "$1" = "--session-dir" ] && dir="$2"; shift; done
@@ -57,9 +55,8 @@ sleep) [ -n "$FAKE_PIDFILE" ] && echo $$ >"$FAKE_PIDFILE"; exec sleep 30 ;;
 args) echo "$args" ;;
 digest) printf '%s' "$FAKE_DIGEST" ;;
 missing) printf '%s\\n' "\${FAKE_DIGEST:-TOOLS-MISSING: web_search, fetch_content}" "Web research could not be done."; exit "\${FAKE_RC:-0}" ;;
-env) echo "kitty=$KITTY_WINDOW_ID"; echo "zmx=$ZMX_SESSION"; echo "secret=$SCOUT_TEST_SECRET"; echo "mode=$PI_SCOUT_MODE"; echo "git=$(command -v git)"; echo "real=$PI_SCOUT_REAL_GIT"; echo "gitdir=$PI_SCOUT_GIT_DIR" ;;
+env) echo "mode=$PI_SCOUT_MODE"; echo "git=$(command -v git)"; echo "real=$PI_SCOUT_REAL_GIT"; echo "gitdir=$PI_SCOUT_GIT_DIR" ;;
 verdict) echo "WORKER-SENSORS: SHIP"; echo "report body" ;;
-pass) echo '{"verdict":"PASS","reasons":[],"retriesUsed":0}' >"$PI_WORKER_REPORT"; echo "report body" ;;
 provider-error)
   if [ "$PI_SCOUT_MODE" = rw ]; then
     printf '{"verdict":"%s","reasons":["run ended: error"],"retriesUsed":0}\\n' "\${FAKE_VERDICT:-CANNOT-RUN}" >"$PI_WORKER_REPORT"
@@ -73,7 +70,6 @@ trailing)
   echo '{"type":"message","message":{"role":"assistant","stopReason":"stop","content":[{"type":"text","text":"Got it."}]}}' >>"$dir/s.jsonl"
   echo "Got it." ;;
 blocked) printf '%s\\n' '**Blocked on me**' '- step 2 needs src/b.ts, outside files-allowed' '' '**Changed**' '- a.txt' ;;
-error) echo "model error 404"; echo 1 >"$SCOUT_PANE_RC" ;;
 esac
 `;
 
@@ -117,7 +113,7 @@ function sandbox(): { env: NodeJS.ProcessEnv; scoutRoot: string } {
   mkdirSync(bin);
   writeFileSync(join(bin, "pi"), FAKE_PI);
   chmodSync(join(bin, "pi"), 0o755);
-  // A suite launched by a worker must not reuse its digest or a sibling worktree's guard.
+  // A suite launched by a worker must not reuse a sibling worktree's guard.
   const path = process.env.PATH?.split(":")
     .filter((dir) => !dir.endsWith("/bin/guard"))
     .join(":");
@@ -126,27 +122,10 @@ function sandbox(): { env: NodeJS.ProcessEnv; scoutRoot: string } {
     PATH: `${bin}:${path}`,
     PI_CODING_AGENT_DIR: root,
   };
-  delete env.SCOUT_DIGEST;
-  // Pane tests choose their own mode, independent of the worker running the suite.
-  delete env.SCOUT_KITTY;
   delete env.PI_SCOUT_DEPTH;
   delete env.PI_SESSION_FILE;
-  delete env.KITTY_WINDOW_ID;
-  delete env.KITTY_LISTEN_ON;
-  delete env.ZMX_SESSION;
   return { env, scoutRoot: join(root, "sessions", "scout") };
 }
-
-test("sandbox isolates the worker's inherited SCOUT_KITTY setting", () => {
-  const previous = process.env.SCOUT_KITTY;
-  try {
-    process.env.SCOUT_KITTY = "0";
-    assert.equal(sandbox().env.SCOUT_KITTY, undefined);
-  } finally {
-    if (previous === undefined) delete process.env.SCOUT_KITTY;
-    else process.env.SCOUT_KITTY = previous;
-  }
-});
 
 interface Run {
   code: number | null;
@@ -272,6 +251,7 @@ test("a child loads background.ts for its bash tool and gets no bg_run; only a w
   ] as const) {
     const run = await runScout([...args], { ...env, FAKE_PI: "args" }, stdin);
     assert.equal(run.code, 0);
+    assert.match(run.stdout, /^-p -ne /m);
     assert.match(
       run.stdout,
       /-e \S+\/extensions\/background\.ts -e \S+\/extensions\/bash-changes\.ts /,
@@ -1061,11 +1041,7 @@ test("usage errors come before the fan-out cap (verify.sh probes them from insid
 
 test("a headless read scout returns every answer from its session, not only pi -p's short last reply", async () => {
   const { env } = sandbox();
-  const run = await runScout(["look"], {
-    ...env,
-    SCOUT_KITTY: "0",
-    FAKE_PI: "trailing",
-  });
+  const run = await runScout(["look"], { ...env, FAKE_PI: "trailing" });
   assert.equal(run.code, 0, run.stderr);
   assert.equal(run.stdout, "The real answer.\n\nGot it.\n");
 });
@@ -1171,8 +1147,6 @@ test("a child whose session file goes stale is killed as a stall", async () => {
   assert.doesNotMatch(run.stderr, /rerun with --model/);
 });
 
-// background.ts cannot see a pane child (outside scout's process group), so
-// scout's stall guard is what keeps the caller's idle watchdog quiet.
 test("a live scout touches PI_HEARTBEAT while its child runs", async () => {
   const { env, scoutRoot } = sandbox();
   const heartbeat = join(scoutRoot, "..", "heartbeat");
@@ -1231,99 +1205,6 @@ function runFile(scoutRoot: string, name: string): string | undefined {
   return dir ? join(scoutRoot, dir, name) : undefined;
 }
 
-/** Runs a pane-mode scout whose fake pi sleeps; reads pane.sh once the pane has started, then SIGTERMs scout. */
-async function capturePaneScript(
-  env: NodeJS.ProcessEnv,
-  scoutRoot: string,
-): Promise<{ run: Run; text: string; mode: number; path: string }> {
-  const seen = { text: "", mode: -1, path: "" };
-  const run = await runScout(
-    ["look around"],
-    { ...env, FAKE_PI: "sleep" },
-    "",
-    (pid) => {
-      void (async () => {
-        // pane.sh is removed on exit, so an earlier run's folder never matches
-        const started = (): string | undefined => {
-          const sh = runFile(scoutRoot, "pane.sh");
-          return sh && existsSync(join(sh, "..", "pane.pid")) ? sh : undefined;
-        };
-        for (let i = 0; i < 100 && !started(); i += 1) await sleepMs(100);
-        const path = started();
-        if (path)
-          Object.assign(seen, {
-            text: readFileSync(path, "utf8"),
-            mode: statSync(path).mode & 0o777,
-            path,
-          });
-        process.kill(pid, "SIGTERM");
-      })();
-    },
-  );
-  return { run, ...seen };
-}
-
-test("SIGKILL of scout takes the pane child with it, and the pane still counts toward the cap until then", async () => {
-  const { env, scoutRoot } = kittySandbox();
-  const pidfile = join(scoutRoot, "..", "fake.pid");
-  const first = spawn(SCOUT, ["--rw", "--spec", "-"], {
-    env: { ...env, FAKE_PI: "sleep", FAKE_PIDFILE: pidfile },
-    stdio: ["pipe", "ignore", "ignore"],
-  });
-  first.stdin.end(SPEC);
-  const metaPath = join(scoutRoot, ".running", `${first.pid}.meta`);
-  for (
-    let i = 0;
-    i < 100 &&
-    !(
-      existsSync(pidfile) &&
-      existsSync(metaPath) &&
-      /^pane=\d+$/m.test(readFileSync(metaPath, "utf8"))
-    );
-    i += 1
-  )
-    await sleepMs(100);
-  const fakePid = Number(readFileSync(pidfile, "utf8"));
-  process.kill(first.pid ?? 0, "SIGKILL");
-  const second = await runScout(
-    ["--rw", "--spec", "-"],
-    { ...env, FAKE_PI: "ok" },
-    SPEC,
-  );
-  const isAlive = (pid: number): boolean => {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  const wasAlive = isAlive(fakePid);
-  for (let i = 0; i < 60 && isAlive(fakePid); i += 1) await sleepMs(100);
-  const alive = isAlive(fakePid);
-  if (alive) process.kill(fakePid, "SIGKILL");
-  assert.equal(second.code, 75, second.stderr);
-  assert.ok(wasAlive, "the child was already gone when the second scout ran");
-  assert.equal(alive, false, "the child pi outlived scout by more than 6s");
-});
-
-test("pi gets -na unless the cwd is under a trusted path in trust.json", async () => {
-  const { env, scoutRoot } = kittySandbox();
-  const trustFile = join(String(env.PI_CODING_AGENT_DIR), "trust.json");
-  writeFileSync(trustFile, JSON.stringify({ "/some/other/place": true }));
-  assert.match((await capturePaneScript(env, scoutRoot)).text, / -na /);
-  writeFileSync(
-    trustFile,
-    JSON.stringify({
-      [process.cwd()]: true,
-      [process.env.PWD ?? process.cwd()]: true,
-    }),
-  );
-  const trusted = await capturePaneScript(env, scoutRoot);
-  assert.ok(trusted.text.includes("timeout --foreground"));
-  assert.doesNotMatch(trusted.text, / -na /);
-});
-
 test("a reader that quits early (| head) does not kill the run", () => {
   const { env, scoutRoot } = sandbox();
   const result = spawnSync(
@@ -1340,226 +1221,4 @@ test("a reader that quits early (| head) does not kill the run", () => {
     f.endsWith(".out"),
   );
   assert.ok(out && statSync(join(scoutRoot, ".done", out)).size >= 300_000);
-});
-
-const FAKE_KITTY =
-  '#!/usr/bin/python3\nimport json, os, subprocess, sys\nargs = sys.argv[1:]\nwith open(os.environ["FAKE_KITTY_LOG"], "a") as f:\n    f.write(json.dumps(args) + "\\n")\nif "ls" in args:\n    print(json.dumps([{"tabs": [{"windows": [\n        {"id": 42, "cwd": os.getcwd(), "session_name": "caller"},\n        {"id": 43, "cwd": "/other", "session_name": "other"}]}]}]))\nelif "launch" in args:\n    if os.environ.get("FAKE_KITTY") == "broken":\n        raise SystemExit(1)\n    script = args[-1]\n    # A real pane starts from the kitty environment, not the scout one: only pane.sh hands that over\n    env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], "KITTY_WINDOW_ID": "99", "KITTY_LISTEN_ON": "unix:/tmp/new-kitty"}\n    cmd = ["/bin/bash", script]\n    if os.environ.get("FAKE_KITTY") == "hold":\n        # As under kitty launch --hold: the pane shell is the child of a session leader, so its pid is no process group id\n        cmd = ["/bin/bash", "-c", "/bin/bash \\"$1\\"; exit $?", "hold", script]\n    subprocess.Popen(cmd, env=env, start_new_session=True,\n                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n    print(99)\n';
-
-function kittySandbox(mode = "ok"): {
-  env: NodeJS.ProcessEnv;
-  log: string;
-  scoutRoot: string;
-} {
-  const { env, scoutRoot } = sandbox();
-  const root = String(env.PI_CODING_AGENT_DIR);
-  writeFileSync(join(root, "bin", "kitten"), FAKE_KITTY);
-  chmodSync(join(root, "bin", "kitten"), 0o755);
-  const log = join(root, "kitty.log");
-  return {
-    env: {
-      ...env,
-      KITTY_WINDOW_ID: "42",
-      KITTY_LISTEN_ON: "unix:/tmp/test-kitty",
-      FAKE_KITTY: mode,
-      FAKE_KITTY_LOG: log,
-    },
-    log,
-    scoutRoot,
-  };
-}
-function kittyCalls(log: string): string[][] {
-  return readFileSync(log, "utf8")
-    .trim()
-    .split("\n")
-    .map((line) => JSON.parse(line) as string[]);
-}
-
-test("kitty: visible child joins the caller's workspace without taking focus; success closes only its pane", async () => {
-  const { env, log } = kittySandbox();
-  const run = await runScout(["look"], { ...env, FAKE_PI: "env" });
-  assert.equal(run.code, 0, run.stderr);
-  assert.match(run.stdout, /^kitty=99$/m);
-  assert.match(run.stdout, /^zmx=$/m);
-  const calls = kittyCalls(log);
-  const launch = calls.find((args) => args.includes("launch"));
-  assert.ok(launch);
-  for (const flag of [
-    "--keep-focus",
-    "--hold",
-    "--source-window",
-    "id:42",
-    "--add-to-session",
-    ".",
-    "--type=tab",
-  ])
-    assert.ok(launch.includes(flag), flag);
-  assert.ok(
-    calls.some(
-      (args) => args.includes("close-window") && args.includes("id:99"),
-    ),
-  );
-});
-
-test("kitty: a visible worker loads sensors and returns their verdict before its digest", async () => {
-  const { env, log } = kittySandbox();
-  const run = await runScout(
-    ["--spec", "-"],
-    { ...env, FAKE_PI: "pass" },
-    SPEC,
-  );
-  assert.equal(run.code, 0, run.stderr);
-  assert.match(run.stdout, /^WORKER-SENSORS: PASS\n\nreport body/);
-  assert.ok(
-    kittyCalls(log).some((args) =>
-      args.some((arg) => /^worker \d+$/.test(arg)),
-    ),
-  );
-});
-
-test("kitty: failure is returned and its pane remains available; timeout still returns 124", async () => {
-  for (const [mode, code] of [
-    ["error", 1],
-    ["hang", 124],
-  ] as const) {
-    const { env, log } = kittySandbox();
-    const run = await runScout(["--timeout", "2", "look"], {
-      ...env,
-      FAKE_PI: mode,
-    });
-    assert.equal(run.code, code, run.stderr);
-    assert.ok(kittyCalls(log).some((args) => args.includes("--hold")));
-    assert.ok(!kittyCalls(log).some((args) => args.includes("close-window")));
-  }
-});
-
-test("kitty: launch failure and SCOUT_KITTY=0 fall back to headless", async () => {
-  for (const disabled of [false, true]) {
-    const { env, log } = kittySandbox(disabled ? "ok" : "broken");
-    const run = await runScout(["look"], {
-      ...env,
-      FAKE_PI: "args",
-      ...(disabled ? { SCOUT_KITTY: "0" } : {}),
-    });
-    assert.equal(run.code, 0, run.stderr);
-    assert.match(run.stdout, /-p /);
-    if (disabled) assert.equal(existsSync(log), false);
-  }
-});
-
-test("kitty: pane script keeps its secrets private, excludes old identities and is removed on termination", async () => {
-  const { env, scoutRoot } = kittySandbox();
-  writeFileSync(
-    join(String(env.PI_CODING_AGENT_DIR), "bin", "zmx"),
-    "#!/bin/sh\nexit 1\n",
-  );
-  chmodSync(join(String(env.PI_CODING_AGENT_DIR), "bin", "zmx"), 0o755);
-  const gone = await runScout(["look"], {
-    ...env,
-    ZMX_SESSION: "gone",
-    FAKE_PI: "args",
-  });
-  assert.equal(gone.code, 0, gone.stderr);
-  assert.match(gone.stdout, /-p /);
-  const captured = await capturePaneScript(env, scoutRoot);
-  assert.equal(captured.mode, 0o600);
-  assert.doesNotMatch(captured.text, /^export (KITTY_|ZMX_SESSION=)/m);
-  assert.equal(existsSync(captured.path), false);
-});
-
-test("kitty: the pane gets scout's environment, but no value of it is written to disk", async () => {
-  const { env, scoutRoot } = kittySandbox();
-  const secret = "sentinel-value-3f9c";
-  const run = await runScout(["look"], {
-    ...env,
-    SCOUT_TEST_SECRET: secret,
-    FAKE_PI: "env",
-  });
-  assert.equal(run.code, 0, run.stderr);
-  assert.match(run.stdout, new RegExp(`^secret=${secret}$`, "m"));
-  const captured = await capturePaneScript(
-    { ...env, SCOUT_TEST_SECRET: secret },
-    scoutRoot,
-  );
-  assert.ok(captured.text.includes("timeout --foreground"));
-  assert.equal(captured.text.includes(secret), false);
-  assert.doesNotMatch(captured.text, /^export SCOUT_TEST_SECRET=/m);
-});
-
-test("kitty: a pane scout keeps touching PI_HEARTBEAT", async () => {
-  const { env, scoutRoot } = kittySandbox("hold");
-  const heartbeat = join(scoutRoot, "..", "heartbeat");
-  const samples: number[] = [];
-  const run = await runScout(
-    ["--timeout", "6", "look"],
-    { ...env, FAKE_PI: "hang", SCOUT_POLL_SECS: "1", PI_HEARTBEAT: heartbeat },
-    "",
-    () =>
-      void (async () => {
-        if (!(await until(() => existsSync(heartbeat), 10_000))) return;
-        samples.push(statSync(heartbeat).mtimeMs);
-        await sleepMs(2500);
-        samples.push(statSync(heartbeat).mtimeMs);
-      })(),
-  );
-  assert.equal(run.code, 124, run.stderr);
-  assert.equal(samples.length, 2, "PI_HEARTBEAT was never touched");
-  assert.ok(samples[1] > samples[0], "PI_HEARTBEAT was touched only once");
-});
-
-test("kitty: a stalled pane scout is stopped and returns 124", async () => {
-  const { env, log, scoutRoot } = kittySandbox("hold");
-  const heartbeat = join(scoutRoot, "..", "heartbeat");
-  const pidfile = join(scoutRoot, "..", "fake.pid");
-  const run = await runScout(["--timeout", "8", "look"], {
-    ...env,
-    FAKE_PI: "hang",
-    FAKE_PIDFILE: pidfile,
-    SCOUT_STALE_SECS: "2",
-    SCOUT_POLL_SECS: "1",
-    PI_HEARTBEAT: heartbeat,
-  });
-  assert.equal(run.code, 124, run.stderr);
-  const stalled = runFile(scoutRoot, "stalled");
-  assert.ok(stalled, "no stall was declared");
-  assert.ok(existsSync(heartbeat), "PI_HEARTBEAT was never touched");
-  const beat = statSync(heartbeat).mtimeMs;
-  assert.ok(
-    beat <= statSync(stalled).mtimeMs,
-    "PI_HEARTBEAT was touched after the stall",
-  );
-  const fakePid = Number(readFileSync(pidfile, "utf8"));
-  const gone = await until(() => !isAlive(fakePid));
-  if (!gone) process.kill(fakePid, "SIGKILL");
-  assert.ok(gone, "the stalled pane's pi outlived the stall");
-  await sleepMs(1500);
-  assert.equal(statSync(heartbeat).mtimeMs, beat);
-  assert.ok(!kittyCalls(log).some((args) => args.includes("close-window")));
-});
-
-// Under kitty --hold the pane shell leads no process group, so a TERM to "-pid" reaches
-// nothing; checked the moment scout's exit is seen, before pane.sh's 2 s watcher could act.
-test("kitty: a signal to scout stops the pane child before scout exits", async () => {
-  const { env, scoutRoot } = kittySandbox("hold");
-  const pidfile = join(scoutRoot, "..", "fake.pid");
-  // The stall guard's first beat comes after the launch, as scout sets its signal trap
-  const heartbeat = join(scoutRoot, "..", "heartbeat");
-  let fakePid = 0;
-  const run = await runScout(
-    ["look"],
-    { ...env, FAKE_PI: "hang", FAKE_PIDFILE: pidfile, PI_HEARTBEAT: heartbeat },
-    "",
-    (pid) =>
-      void until(
-        () => existsSync(pidfile) && existsSync(heartbeat),
-        10_000,
-      ).then(() => {
-        fakePid = Number(readFileSync(pidfile, "utf8"));
-        process.kill(pid, "SIGTERM");
-      }),
-  );
-  const aliveAtExit = fakePid > 0 && isAlive(fakePid);
-  if (aliveAtExit) process.kill(fakePid, "SIGKILL");
-  assert.equal(run.code, 143, run.stderr);
-  assert.ok(fakePid > 0, "the pane's pi never started");
-  assert.equal(aliveAtExit, false, "the pane's pi outlived scout's exit");
 });
