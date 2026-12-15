@@ -81,29 +81,28 @@ for index = 1, 9 do
 	rex.bind("cmd+[Digit" .. index .. "]", "tab_by_number", { index = index })
 end
 
--- Custom: the focused pane's scrollback as plain text in a read-only Neovim,
--- in a floating pane over it; q closes it. Rex has no pager or editor hook.
-rex.action({
-	name = "scrollback_nvim",
-	title = "Open Scrollback in Neovim",
-	run = function(ctx)
-		local script =
-			[[rex capture -b "$1" --unwrap --trim | nvim -R -c 'setl buftype=nofile' -c 'nnoremap <buffer> q <Cmd>qa!<CR>' + -]]
-		assert(rex.call("session.new_layer", {
-			session_id = ctx.session_id,
-			bounds = { 0.03, 0.03, 0.94, 0.94 },
-			focus = true,
-			layout = {
-				block = {
-					flavor = "com.superlogical.terminal.shell",
-					label = "scrollback",
-					options = { command = { "sh", "-c", script, "sh", ctx.block_id } },
-				},
-			},
-		}))
-	end,
-})
-rex.bind("ctrl+shift+h", "scrollback_nvim")
+-- Copy mode: the focused pane's scrollback, colours kept, in a disposable Neovim
+-- over it (config/rex/copy-mode, vendored). install.sh links that folder beside
+-- this file. The server's PATH may lack Homebrew, so nvim and rex are found here.
+do
+	local dir = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*/)")
+	local function first(candidates, name)
+		for _, path in ipairs(candidates) do
+			local file = io.open(path)
+			if file then
+				file:close()
+				return path
+			end
+		end
+		return name
+	end
+	local home = os.getenv("HOME") or ""
+	dofile(dir .. "copy-mode/copy-mode.lua").setup({
+		key = "ctrl+shift+h",
+		nvim = first({ "/opt/homebrew/bin/nvim", "/usr/local/bin/nvim" }, "nvim"),
+		rex = first({ "/opt/homebrew/bin/rex", home .. "/.local/bin/rex" }, "rex"),
+	})
+end
 
 -- Custom: nvim has no resume report, so Rex detects it from the command line.
 -- Only bare `nvim` and `nvim FILE` come back after a server restart; any

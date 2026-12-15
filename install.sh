@@ -105,6 +105,7 @@ mkdir -p "$HOME/.config"
 link "$DOT/config/nvim" "$HOME/.config/nvim"
 # The session's server supplies Rex bindings, including for a Mac viewing winpc.
 link "$DOT/config/rex/init.lua" "$HOME/.config/rex/init.lua"
+link "$DOT/config/rex/copy-mode" "$HOME/.config/rex/copy-mode"
 # File by file: the rest of ~/.config/zed is Zed's own state (prompts, conversations).
 [ "$OS" = Darwin ] && for f in settings.json keymap.json tasks.json debug.json themes/dotfiles.json; do
   link "$DOT/config/zed/$f" "$HOME/.config/zed/$f"
