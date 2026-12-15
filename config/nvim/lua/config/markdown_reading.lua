@@ -1,52 +1,44 @@
 -- Reading view for markdown, on md-render.nvim. <leader>mr swaps the window
--- between source and a read-only rendering with plain-size headings;
--- <leader>ms does the same with scaled headings (kitty's text-sizing protocol).
+-- between source and a read-only rendering. Images and diagrams are read in the
+-- browser: <leader>mp through the mpls language server (config.lsp), which
+-- updates as you type, <leader>mg through go-grip, with GitHub's stylesheet.
 -- Unlike render-markdown's wrapped tables (virt_lines over conceal_lines), every
 -- screen row here is a buffer line, so j/k and <C-d> move one row at a time.
 local MARGIN = 3 -- columns each side, about VS Code's 26px preview padding
 
--- The colours of the editing view: render-markdown's per-level heading colours
--- (colorscheme.lua), its inline-code background on @markup.raw, and in the
+-- The colours of the editing view: render-markdown's H1 colour (colorscheme.lua)
+-- for every heading level, its inline-code background on @markup.raw, and in the
 -- window, @markup.strong bold, bullet-blue list markers and @markup.link links.
 -- md-render defines its groups with default = true, so these win.
 local function highlights()
   local function hl(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
+  local band = hl 'RenderMarkdownH1Bg'
   for level = 1, 6 do
-    local band = hl('RenderMarkdownH' .. level .. 'Bg')
     vim.api.nvim_set_hl(0, 'MdRenderH' .. level, { fg = band.fg or hl('@markup.heading').fg, bg = band.bg, bold = true })
-    vim.api.nvim_set_hl(0, 'MdReadingBand' .. level, { bg = band.bg })
   end
+  vim.api.nvim_set_hl(0, 'MdReadingBand', { bg = band.bg })
   vim.api.nvim_set_hl(0, 'MdRenderInlineCode', { fg = hl('@markup.raw').fg, bg = hl('RenderMarkdownCodeInline').bg })
 end
 
 -- Full-width bands: md-render colours only the heading text, so a decoration
--- provider paints the row behind each MdRenderH highlight, plus the blank row
--- a scaled heading reserves under itself. Drawn per redraw, so md-render's
--- rebuilds need no hook, and nothing is added to the buffer.
+-- provider paints the row behind each MdRenderH highlight. Drawn per redraw,
+-- so md-render's rebuilds need no hook, and nothing is added to the buffer.
 local band_ns = vim.api.nvim_create_namespace 'markdown-reading-band'
 local band_rows = {}
 vim.api.nvim_set_decoration_provider(band_ns, {
   on_win = function(_, _, buf, top, bot)
     if not vim.b[buf].md_render then return false end
     band_rows = {}
-    local ok, text_size = pcall(require, 'md-render.text_size')
-    local marks = vim.api.nvim_buf_get_extmarks(buf, -1, { math.max(top - 1, 0), 0 }, { bot, -1 }, { details = true, type = 'highlight' })
+    local marks = vim.api.nvim_buf_get_extmarks(buf, -1, { top, 0 }, { bot, -1 }, { details = true, type = 'highlight' })
     for _, mark in ipairs(marks) do
-      local level = tonumber(tostring(mark[4].hl_group):match '^MdRenderH(%d)$')
-      if level then
-        local spec = ok and text_size.spec_for(level)
-        for row = mark[2], mark[2] + (spec and spec.s or 1) - 1 do
-          band_rows[row] = level
-        end
-      end
+      if tostring(mark[4].hl_group):match '^MdRenderH%d$' then band_rows[mark[2]] = true end
     end
   end,
   on_line = function(_, _, buf, row)
-    local level = band_rows[row]
-    if level then
+    if band_rows[row] then
       vim.api.nvim_buf_set_extmark(buf, band_ns, row, 0, {
         end_row = row + 1,
-        hl_group = 'MdReadingBand' .. level,
+        hl_group = 'MdReadingBand',
         hl_eol = true,
         priority = 1, -- under md-render's own highlights
         ephemeral = true,
@@ -59,22 +51,39 @@ vim.api.nvim_set_decoration_provider(band_ns, {
 -- truncated wide tables. The statuscolumn supplies the left margin.
 local function fit(win) vim.g.md_render_max_width = math.max(20, vim.api.nvim_win_get_width(win) - 2 * MARGIN) end
 
--- Scaling is md-render's one global switch, set before each toggle: heading
--- rows are reserved when the rendering is built.
-local function toggle(scaled)
-  local ok, text_size = pcall(require, 'md-render.text_size')
-  if ok then text_size.setup { enabled = scaled } end
-  vim.cmd.MdRender 'toggle'
+-- mpls shows the Markdown buffer entered last, so this works from the reading
+-- view too, where no client is attached.
+local function mpls_preview()
+  local client = vim.lsp.get_clients({ name = 'mpls' })[1]
+  if not client then return vim.notify('mpls is not running', vim.log.levels.WARN) end
+  client:exec_cmd { title = 'Preview markdown with mpls', command = 'open-preview' }
 end
 
-local function scaling()
-  local ok, text_size = pcall(require, 'md-render.text_size')
-  return ok and text_size.config().enabled
+-- go-grip serves one file's folder until stopped, so each call replaces the
+-- last server. Port 0 takes a free port; the first log line carries the URL.
+-- It would open the default browser itself, but on the Mac that is Safari,
+-- whose HTTPS-only mode refuses http://localhost.
+local grip
+local function github_preview()
+  local file = vim.api.nvim_buf_get_name(0):gsub(' %[render%]$', '')
+  if grip then vim.fn.jobstop(grip) end
+  grip = vim.fn.jobstart({ vim.fn.expand '~/go/bin/go-grip', '-b=false', '-p', '0', file }, {
+    on_stderr = function(_, lines)
+      local url = table.concat(lines, '\n'):match 'https?://%S+'
+      if not url then return end
+      if vim.fn.has 'mac' == 1 then
+        vim.system { 'open', '-a', 'Brave Browser', url }
+      else
+        vim.ui.open(url)
+      end
+    end,
+  })
 end
 
-local function map_toggles(buf)
-  vim.keymap.set('n', '<leader>mr', function() toggle(false) end, { buffer = buf, desc = '[M]arkdown [R]eading view' })
-  vim.keymap.set('n', '<leader>ms', function() toggle(true) end, { buffer = buf, desc = '[M]arkdown reading view, [S]caled headings' })
+local function map_keys(buf)
+  vim.keymap.set('n', '<leader>mr', function() vim.cmd.MdRender 'toggle' end, { buffer = buf, desc = '[M]arkdown [R]eading view' })
+  vim.keymap.set('n', '<leader>mp', mpls_preview, { buffer = buf, desc = '[M]arkdown [P]review in the browser (mpls)' })
+  vim.keymap.set('n', '<leader>mg', github_preview, { buffer = buf, desc = '[M]arkdown, [G]itHub style, in the browser (go-grip)' })
 end
 
 local group = vim.api.nvim_create_augroup('markdown-reading', { clear = true })
@@ -119,23 +128,13 @@ vim.api.nvim_create_autocmd('FileType', {
         end
       end
       local ok_ts, text_size = pcall(require, 'md-render.text_size')
-      -- In place, headings stay plain unless <leader>ms asks: in kitty each scroll drops them to plain size until md-render repaints.
+      -- Headings stay at text size: md-render scales them with kitty's
+      -- text-sizing sequence, which Rex drops.
       if ok_ts then text_size.setup { enabled = false } end
-      -- md-render scales # to ###### at 2, 1.75, 1.5, 1.4, 1.25 and 1.17x, so #
-      -- and ## read as the same size. VS Code's preview steps 2, 1.5, 1.25 and
-      -- then body size; ## and ### borrow md-render's 1.5x and 1.25x specs and
-      -- #### down stay plain. No option for this: spec_for is the one place
-      -- md-render reads the scales, and if it goes the stock ladder stays.
-      if ok_ts and type(text_size.spec_for) == 'function' then
-        local spec_for, borrow = text_size.spec_for, { 1, 3, 5 }
-        text_size.spec_for = function(level)
-          if borrow[level] then return spec_for(borrow[level]) end
-        end
-      end
       highlights()
       vim.api.nvim_create_autocmd('ColorScheme', { group = group, callback = highlights })
     end
-    map_toggles(ev.buf)
+    map_keys(ev.buf)
   end,
 })
 
@@ -182,9 +181,6 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
   group = group,
   callback = function(ev)
     if not vim.b[ev.buf].md_render then return end
-    -- Each scroll drops the scaled headings to plain size until md-render's
-    -- 90-180 ms repaint; animated, every frame is a scroll and it flickers.
-    if scaling() then vim.b[ev.buf].minianimate_disable = true end
     vim.opt_local.number = false
     vim.opt_local.relativenumber = false
     vim.opt_local.signcolumn = 'no'
@@ -193,7 +189,7 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
     vim.opt_local.winhighlight = 'Bold:@markup.strong,Special:RenderMarkdownBullet,Underlined:@markup.link'
     vim.opt_local.fillchars:append { eob = ' ' }
     fit(vim.api.nvim_get_current_win())
-    map_toggles(ev.buf)
+    map_keys(ev.buf)
 
     -- Open every table expanded (cells wrap, as `za` does) rather than cut off
     -- with `…`. md-render has no option for this, so it reaches into the
@@ -205,9 +201,8 @@ vim.api.nvim_create_autocmd('BufWinEnter', {
         __index = function() return true end,
       })
       session:rebuild()
-      -- As md-render does after its own rebuilds: without it the images and
-      -- scaled headings stay placed for the folded layout, so images never
-      -- appear and heading bands land on the wrong rows.
+      -- As md-render does after its own rebuilds: without it the images stay
+      -- placed for the folded layout and never appear.
       session:refresh_images()
     end
     -- The rebuild behind the blank-buffer workaround above: md-render keeps

@@ -23,8 +23,11 @@ vim.api.nvim_create_autocmd('FileType', {
       code = { language_border = ' ', background_inset = 0 },
       -- As the reading view (markdown_reading.lua) draws headings: md-render's
       -- H1-H6 glyphs, every level at the left edge rather than indented by its
-      -- '#' count, and nothing in the sign column.
+      -- '#' count, nothing in the sign column, and H1's colour and band for
+      -- every level (render-markdown clamps a level to the last entry).
       heading = {
+        backgrounds = { 'RenderMarkdownH1Bg' },
+        foregrounds = { 'RenderMarkdownH1' },
         icons = { '󰉫  ', '󰉬  ', '󰉭  ', '󰉮  ', '󰉯  ', '󰉰  ' }, -- kitty draws the glyph two cells wide
         position = 'inline',
         sign = false,

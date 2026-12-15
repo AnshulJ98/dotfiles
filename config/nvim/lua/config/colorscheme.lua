@@ -103,12 +103,10 @@ require('bearded').setup {
     for mode, color in pairs { Normal = c.blue, Insert = c.green, Visual = c.purple, Replace = c.red, Command = c.orange, Other = c.pink } do
       set('MiniStatuslineMode' .. mode, { fg = ui.uibackgroundalt, bg = color, bold = true })
     end
-    -- Per-level heading bands were already in this file (arc hex). Same six roles,
-    -- now from the active flavor. Heading text in a plain buffer stays Bearded yellow
-    -- (@markup.heading); render-markdown applies HnBg (priority 4096) on the line.
-    for i, color in ipairs { c.blue, c.green, c.purple, c.yellow, c.orange, c.pink } do
-      set('RenderMarkdownH' .. i .. 'Bg', { fg = color, bg = tint(color, bg, 0.10) })
-    end
+    -- One heading band for every level (config.markdown, markdown_reading).
+    -- Heading text in a plain buffer stays Bearded yellow (@markup.heading);
+    -- render-markdown applies H1Bg (priority 4096) on the line.
+    set('RenderMarkdownH1Bg', { fg = c.blue, bg = tint(c.blue, bg, 0.10) })
     -- @markup.raw stays Bearded purple (VS Code markup.inline.raw / fenced_code.block).
     -- @markup.bold is a stale capture; modern treesitter uses @markup.strong.
     set('@markup.strong', { fg = c.salmon, bold = true })

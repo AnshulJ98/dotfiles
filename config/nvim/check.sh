@@ -12,6 +12,7 @@ nvim --headless -u NONE -l config/nvim/tests/bufremove.lua
 nvim --headless -u NONE -l config/nvim/tests/mini_extras.lua
 nvim --headless -u NONE -l config/nvim/tests/picker.lua
 nvim --headless -u NONE -l config/nvim/tests/markdown.lua
+nvim --headless -u NONE -l config/nvim/tests/markdown_reading.lua
 nvim --headless -u NONE -l config/nvim/tests/markdown_images.lua
 state=$(mktemp -d)
 XDG_STATE_HOME=$state nvim --headless -u NONE -l config/nvim/tests/markdown_blank.lua
