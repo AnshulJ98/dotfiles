@@ -93,6 +93,11 @@ vim.api.nvim_create_autocmd('FileType', {
       -- link itself with vim.ui.open, so a plain click works everywhere.
       local ok_du, display_utils = pcall(require, 'md-render.display_utils')
       if ok_du then display_utils.supports_osc8 = function() return false end end
+      -- Rex draws kitty graphics, but md-render's probe gets no answer there
+      -- and TERM_PROGRAM=rex is not on its list, so it leaves images as links.
+      -- _set_kitty_supported is md-render's test hook, not public API (checked
+      -- against v3.11.2); tests/markdown_images.lua fails if it goes.
+      if vim.env.TERM_PROGRAM == 'rex' then require('md-render.image')._set_kitty_supported(true) end
       local ok_ts, text_size = pcall(require, 'md-render.text_size')
       -- In place, headings stay plain unless <leader>ms asks: in kitty each scroll drops them to plain size until md-render repaints.
       if ok_ts then text_size.setup { enabled = false } end
