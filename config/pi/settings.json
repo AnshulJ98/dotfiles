@@ -71,10 +71,6 @@
     "npm:@gotgenes/pi-anthropic-auth@3.7.0",
     "npm:pi-minimalist@0.3.1",
     "npm:pi-blackhole@0.5.18",
-    {
-      "source": "npm:pi-tidy@0.4.12",
-      "extensions": []
-    },
     "npm:@earendil-works/pi-voice"
   ],
   "extensionChangelogVersions": {
