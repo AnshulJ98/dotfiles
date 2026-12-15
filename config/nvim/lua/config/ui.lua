@@ -56,7 +56,8 @@ splits.setup {
 for key, dir in pairs { h = 'left', j = 'down', k = 'up', l = 'right' } do
   -- Insert and terminal mode too. Insert loses backspace on <C-h>, a new
   -- line on <C-j> and digraphs on <C-k> (blink's signature toggle there is
-  -- off, config.completion); the shell in a terminal loses all four.
+  -- off, config.completion); a program in a terminal loses all four, except
+  -- the picker, which takes them back (config.picker).
   local lhs, move = '<C-' .. key .. '>', splits['move_cursor_' .. dir]
   vim.keymap.set({ 'n', 't' }, lhs, move, { desc = 'Focus window ' .. dir })
   -- Typing in a float (a picker's prompt) keeps the key: moving focus out of

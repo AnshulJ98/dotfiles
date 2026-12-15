@@ -19,5 +19,3 @@ table.insert(dap.configurations.python, {
   console = 'integratedTerminal',
   justMyCode = false,
 })
-
-dap.defaults.python.focus_terminal = true

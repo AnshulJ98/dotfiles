@@ -69,19 +69,3 @@ vim.keymap.set('t', '<S-PageUp>', '<C-\\><C-n><C-u>', { desc = 'Scroll terminal 
 -- Shift a selection and keep it selected, so the next > or < shifts it again.
 vim.keymap.set('x', '>', '>gv', { desc = 'Indent selection' })
 vim.keymap.set('x', '<', '<gv', { desc = 'Dedent selection' })
-
--- Terminals live in config/terminal.lua: a plain shell and nvim-dap's
--- integrated terminal, both in a split below the code, both toggled from any
--- mode so neither costs a mode change first.
---
--- Measured on kitty 0.48.2 with nvim 0.12.5: Ctrl+/, Alt+/ and Alt+Enter all
--- arrive in normal, insert and terminal mode. <C-_> is the same shell toggle
--- for terminals without the kitty keyboard protocol, which send that for
--- Ctrl+/; inside kitty the chord is ctrl+shift+minus, kitty's
--- decrease-font-size, so there it never reaches nvim.
-local term = require 'config.terminal'
-local anywhere = { 'n', 'i', 't' }
-vim.keymap.set(anywhere, '<C-/>', term.toggle_shell, { desc = 'Toggle terminal' })
-vim.keymap.set(anywhere, '<C-_>', term.toggle_shell, { desc = 'Toggle terminal' })
-vim.keymap.set(anywhere, '<M-/>', term.toggle_debug, { desc = 'Toggle debug terminal' })
-vim.keymap.set(anywhere, '<M-CR>', term.toggle_maximize, { desc = 'Maximize terminal' })

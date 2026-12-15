@@ -4,9 +4,9 @@ require('dap-view').setup {
   windows = {
     position = 'right',
     size = 60,
-    -- nvim-dap owns the pwa-node and python terminals (see terminal_win_cmd
-    -- below).
-    terminal = { hide = { 'pwa-node', 'python' } },
+    -- A launched program's terminal sits under the panel; the default splits
+    -- the panel's 60 columns in two.
+    terminal = { position = 'below', size = 0.3 },
   },
   switchbuf = function(bufnr)
     for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do

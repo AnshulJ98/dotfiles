@@ -44,31 +44,8 @@ dap.listeners.before.setBreakpoints['js-debug-line'] = function(_, err, response
   end
 end
 
-dap.defaults['pwa-node'].focus_terminal = true
-
--- Debug shell: js-debug injects its bootloader into the shell via NODE_OPTIONS,
--- so any node / npm / npx / ts-node run inside auto-attaches as a child session
--- with breakpoints already set. The root session outlives every child.
-local debug_shell = {
-  type = 'pwa-node',
-  request = 'launch',
-  name = 'Debug shell (auto-attach)',
-  runtimeExecutable = vim.o.shell,
-  cwd = '${workspaceFolder}',
-  console = 'integratedTerminal',
-  autoAttachChildProcesses = true,
-  sourceMaps = true,
-  -- Dependency source maps that point at unshipped .ts sources produce
-  -- sourceReference-only frames; excluding them reports the shipped .js instead.
-  resolveSourceMapLocations = { '${workspaceFolder}/**', '!**/node_modules/**' },
-  skipFiles = { '<node_internals>/**', '**/node_modules/**' },
-}
-
-vim.keymap.set('n', '<leader>ds', function() dap.run(debug_shell) end, { desc = 'Debug: debug [S]hell (split)' })
-
 for _, lang in ipairs { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact' } do
   dap.configurations[lang] = {
-    debug_shell,
     {
       type = 'pwa-node',
       request = 'launch',
@@ -106,6 +83,9 @@ for _, lang in ipairs { 'typescript', 'javascript', 'typescriptreact', 'javascri
       type = 'pwa-node',
       request = 'attach',
       name = 'Attach (port 9229)',
+      -- node --inspect listens on 127.0.0.1 only; js-debug's default,
+      -- localhost, tries ::1 first on macOS and the attach never answers.
+      address = '127.0.0.1',
       port = 9229,
       cwd = '${workspaceFolder}',
       sourceMaps = true,
