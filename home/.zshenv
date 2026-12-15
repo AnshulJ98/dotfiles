@@ -26,3 +26,6 @@ export MAGICK_CONFIGURE_PATH="$HOME/.config/ImageMagick"
 
 # lazygit merges the active theme's colours over its own config; `theme <name>` switches themes.
 export LG_CONFIG_FILE="$HOME/Library/Application Support/lazygit/config.yml,$HOME/.config/themes/current/lazygit.yml"
+
+# rexpad: one scale for every viewer, including those in panes Rex starts.
+export REXPAD_SCALE=2
