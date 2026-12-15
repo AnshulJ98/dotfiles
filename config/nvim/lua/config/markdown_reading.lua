@@ -1,7 +1,8 @@
 -- Reading view for markdown, on md-render.nvim. <leader>mr swaps the window
 -- between source and a read-only rendering. Images and diagrams are read in the
 -- browser: <leader>mp through the mpls language server (config.lsp), which
--- updates as you type, <leader>mg through go-grip, with GitHub's stylesheet.
+-- updates as you type, <leader>mg through go-grip, with GitHub's stylesheet,
+-- <leader>mh as the page of the repo's built site.
 -- Unlike render-markdown's wrapped tables (virt_lines over conceal_lines), every
 -- screen row here is a buffer line, so j/k and <C-d> move one row at a time.
 local MARGIN = 3 -- columns each side, about VS Code's 26px preview padding
@@ -59,31 +60,78 @@ local function mpls_preview()
   client:exec_cmd { title = 'Preview markdown with mpls', command = 'open-preview' }
 end
 
+local function markdown_path() return (vim.api.nvim_buf_get_name(0):gsub(' %[render%]$', '')) end
+
+-- mdd draws directly in a graphics terminal, not in an nvim terminal buffer.
+local function mdd_preview()
+  local block = vim.env.REX_BLOCK
+  if not block then return vim.notify('Open nvim inside Rex to use mddog', vim.log.levels.WARN) end
+  local mdd = vim.fn.exepath 'mdd'
+  if mdd == '' then return vim.notify('mddog (mdd) is not installed', vim.log.levels.WARN) end
+  local file = markdown_path()
+  if vim.fn.filereadable(file) == 0 then return vim.notify('Save the Markdown file first', vim.log.levels.WARN) end
+  vim.system({ 'rex', 'split', '-b', block, '--shell=none', '--', mdd, file }, { text = true }, function(result)
+    if result.code ~= 0 then vim.schedule(function() vim.notify('Rex split failed: ' .. result.stderr, vim.log.levels.ERROR) end) end
+  end)
+end
+
+-- On the Mac the default browser is Safari, whose HTTPS-only mode refuses
+-- http://localhost.
+local function browse(url)
+  if vim.fn.has 'mac' == 1 then
+    vim.system { 'open', '-a', 'Brave Browser', url }
+  else
+    vim.ui.open(url)
+  end
+end
+
+-- sites.txt lists "<source-folder> <output-file>" per site. The deepest
+-- match owns the file. Page ids follow html-docs-microsite build.py at c7e2a40.
+local function site_preview()
+  local file = vim.fs.normalize(markdown_path())
+  local list = vim.fs.find('sites.txt', { upward = true, path = vim.fs.dirname(file), type = 'file' })[1]
+  if not list then return vim.notify('No sites.txt above this file', vim.log.levels.WARN) end
+  local root = vim.fs.dirname(list)
+  local source, output
+  for line in io.lines(list) do
+    local src, out = line:match '^%s*([^#%s]%S*)%s+(%S+)'
+    local dir = src and vim.fs.normalize(root .. '/' .. src)
+    if dir and vim.startswith(file, dir .. '/') and (not source or #dir > #source) then
+      source, output = dir, out
+    end
+  end
+  if not source then return vim.notify('No site in sites.txt holds this file', vim.log.levels.WARN) end
+  local html = root .. '/' .. output
+  if vim.fn.filereadable(html) == 0 then return vim.notify('Build the microsite first: ' .. html, vim.log.levels.WARN) end
+  local parts = {}
+  for part in file:sub(#source + 2):gmatch '[^/]+' do
+    parts[#parts + 1] = part:gsub('^%d+[-_. ]*', ''):gsub('%.[mM][dD]$', '')
+  end
+  local id = table.concat(parts, '-'):lower():gsub('[^a-z0-9-]+', '-'):gsub('^-+', ''):gsub('-+$', '')
+  browse(vim.uri_from_fname(html) .. '#' .. (id == '' and 'page' or id))
+end
+
 -- go-grip serves one file's folder until stopped, so each call replaces the
 -- last server. Port 0 takes a free port; the first log line carries the URL.
--- It would open the default browser itself, but on the Mac that is Safari,
--- whose HTTPS-only mode refuses http://localhost.
+-- -b=false because it would open the default browser itself.
 local grip
 local function github_preview()
-  local file = vim.api.nvim_buf_get_name(0):gsub(' %[render%]$', '')
+  local file = markdown_path()
   if grip then vim.fn.jobstop(grip) end
   grip = vim.fn.jobstart({ vim.fn.expand '~/go/bin/go-grip', '-b=false', '-p', '0', file }, {
     on_stderr = function(_, lines)
       local url = table.concat(lines, '\n'):match 'https?://%S+'
-      if not url then return end
-      if vim.fn.has 'mac' == 1 then
-        vim.system { 'open', '-a', 'Brave Browser', url }
-      else
-        vim.ui.open(url)
-      end
+      if url then browse(url) end
     end,
   })
 end
 
 local function map_keys(buf)
   vim.keymap.set('n', '<leader>mr', function() vim.cmd.MdRender 'toggle' end, { buffer = buf, desc = '[M]arkdown [R]eading view' })
+  vim.keymap.set('n', '<leader>md', mdd_preview, { buffer = buf, desc = '[M]arkdown in m[d]dog (Rex pane)' })
   vim.keymap.set('n', '<leader>mp', mpls_preview, { buffer = buf, desc = '[M]arkdown [P]review in the browser (mpls)' })
   vim.keymap.set('n', '<leader>mg', github_preview, { buffer = buf, desc = '[M]arkdown, [G]itHub style, in the browser (go-grip)' })
+  vim.keymap.set('n', '<leader>mh', site_preview, { buffer = buf, desc = '[M]arkdown as its built [H]TML site page' })
 end
 
 local group = vim.api.nvim_create_augroup('markdown-reading', { clear = true })
