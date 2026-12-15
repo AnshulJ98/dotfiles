@@ -42,7 +42,7 @@
       "src": "https://github.com/mason-org/mason.nvim"
     },
     "md-render.nvim": {
-      "rev": "4f6d73a276356bc23dbffa594d2a54dc978e98bb",
+      "rev": "fc7b492343868b85dea8569310ee892cb098ebf1",
       "src": "https://github.com/delphinus/md-render.nvim",
       "version": "3.0.0 - 4.0.0"
     },
