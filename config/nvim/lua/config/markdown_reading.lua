@@ -153,12 +153,12 @@ vim.api.nvim_create_autocmd('FileType', {
       -- Rex draws kitty graphics, but md-render's probe gets no answer there
       -- and TERM_PROGRAM=rex is not on its list, so it leaves images as links.
       -- _set_kitty_supported is md-render's test hook, not public API (checked
-      -- against v3.11.2); tests/markdown_images.lua fails if it goes.
+      -- against v3.15.0); tests/markdown_images.lua fails if it goes.
       if vim.env.TERM_PROGRAM == 'rex' then require('md-render.image')._set_kitty_supported(true) end
       -- md-render decodes PNG, JPEG and WebP only, so a local SVG stays a link.
       -- With rsvg-convert installed (Yazi's svg opener uses it too), image.resolve
       -- hands back a cached PNG instead. resolve is an internal function (checked
-      -- against v3.11.2); tests/markdown_images.lua fails if it goes. A remote
+      -- against v3.15.0); tests/markdown_images.lua fails if it goes. A remote
       -- SVG is not covered: md-render rejects it before resolve sees a file.
       if vim.fn.executable 'rsvg-convert' == 1 then
         local image = require 'md-render.image'
