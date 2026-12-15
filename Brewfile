@@ -6,7 +6,6 @@ tap "grishka/grishka", trusted: true
 tap "iina/mpv-iina", trusted: true
 tap "manaflow-ai/cmux", trusted: true
 tap "mongodb/brew", trusted: true
-tap "neurosnap/tap", trusted: true
 tap "nijingzhe/termpdf"
 tap "nikitabobko/tap", trusted: true
 tap "openclaw/tap", trusted: true
@@ -202,8 +201,6 @@ brew "antoniorodr/memo/memo"
 brew "felixkratz/formulae/borders"
 # High-performance, schema-free, document-oriented database
 brew "mongodb/brew/mongodb-community"
-# Persistent terminal sessions used by the kitty sidebar
-brew "neurosnap/tap/zmx"
 # Terminal PDF reader with Vim-style navigation and text selection
 brew "nijingzhe/termpdf/termpdf", trusted: true
 # Modern Go client + CLI for the Google Places API (New).
@@ -246,8 +243,6 @@ cask "codexbar"
 cask "discord"
 # Modern Go client + CLI for the Google Places API (New).
 cask "openclaw/tap/goplaces", trusted: true
-# GPU-based terminal emulator
-cask "kitty"
 # Mouse utility to add gesture functions and smooth scrolling to 3rd party mice
 # Headless renderer for the office skills (pptx/docx/xlsx previews, formula recalc)
 cask "libreoffice"

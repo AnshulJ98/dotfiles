@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-# kitty's config is its own repo, cloned beside dotfiles (install.sh does that).
+# The legacy kitty checkout is optional and lives beside dotfiles.
 KITTY = ROOT.parents[2] / "kitty-workspaces/config/kitty"
 NAMES = (
     "ayu-ink",
@@ -555,7 +555,11 @@ class ThemeTests(unittest.TestCase):
             ["-- previous config\n"],
         )
         self.assertFalse(dest.parent.is_symlink())
-        self.assertNotIn("rex ", (self.base / "apps.log").read_text())
+        calls = (self.base / "apps.log").read_text()
+        self.assertNotIn("rex ", calls)
+        self.assertNotIn("kitty-workspaces", calls)
+        self.assertFalse((self.home / ".config/kitty").is_symlink())
+        self.assertFalse((self.home / ".local/bin/zmx-pick").is_symlink())
 
     @unittest.skipUnless(os.uname().sysname == "Darwin", "Zed is linked on macOS only")
     def test_installer_links_zed_files_and_leaves_its_state(self):
