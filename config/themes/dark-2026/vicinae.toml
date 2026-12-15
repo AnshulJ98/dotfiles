@@ -1,7 +1,6 @@
-# Dark 2026: Vicinae port of the palette kitty uses
-# (config/kitty/themes/dark-2026.conf).
+# Dark 2026: Vicinae port of the Dark 2026 palette (source in colors.sh).
 # Alpha colours from bearded-theme-hc-dark-2026.json are flattened onto
-# editor.background #121314, as in the kitty port.
+# editor.background #121314, as in the other ports.
 
 [meta]
 version = 1

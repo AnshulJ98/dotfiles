@@ -1,4 +1,4 @@
-# Coffee Sky: colours for shell scripts (config/kitty/bin/zkeys and zpick, config/borders/bordersrc).
+# Coffee Sky: colours for shell scripts (config/borders/bordersrc).
 THEME_ACCENT='#f09177'
 THEME_SEL='#494746'
 BORDER_ACTIVE=0xff4682b4
