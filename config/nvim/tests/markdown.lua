@@ -40,3 +40,32 @@ for _, name in ipairs { 'ayu-ink', 'ayu-neutral', 'void-neutral', 'void-ink', 'd
   assert(found_background, name .. ': header must paint the code background through end of line')
 end
 print 'PASS: rendered Markdown code headers retain labels without contrast-boosted blocks'
+
+-- Every heading level takes H1's band.
+vim.cmd 'enew!'
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { '# One', '', '## Two', '', '### Three', '', 'text' })
+vim.api.nvim_win_set_cursor(0, { 7, 0 })
+vim.bo.filetype = 'markdown'
+vim.treesitter.start(0, 'markdown')
+require('render-markdown').enable()
+local function bands()
+  local result = {}
+  for _, id in pairs(vim.api.nvim_get_namespaces()) do
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, id, 0, -1, { details = true })) do
+      local group = tostring(mark[4].hl_group)
+      if group:match '^RenderMarkdownH%dBg$' then result[mark[2]] = group end
+    end
+  end
+  return result
+end
+assert(
+  vim.wait(2000, function()
+    vim.cmd.redraw()
+    return vim.tbl_count(bands()) == 3
+  end, 25),
+  'heading bands did not render'
+)
+for row, group in pairs(bands()) do
+  assert(group == 'RenderMarkdownH1Bg', 'the heading on row ' .. row .. ' has its own band: ' .. group)
+end
+print 'PASS: every heading level takes the H1 band in the editing view'

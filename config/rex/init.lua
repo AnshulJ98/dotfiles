@@ -81,6 +81,30 @@ for index = 1, 9 do
 	rex.bind("cmd+[Digit" .. index .. "]", "tab_by_number", { index = index })
 end
 
+-- Custom: the focused pane's scrollback as plain text in a read-only Neovim,
+-- in a floating pane over it; q closes it. Rex has no pager or editor hook.
+rex.action({
+	name = "scrollback_nvim",
+	title = "Open Scrollback in Neovim",
+	run = function(ctx)
+		local script =
+			[[rex capture -b "$1" --unwrap --trim | nvim -R -c 'setl buftype=nofile' -c 'nnoremap <buffer> q <Cmd>qa!<CR>' + -]]
+		assert(rex.call("session.new_layer", {
+			session_id = ctx.session_id,
+			bounds = { 0.03, 0.03, 0.94, 0.94 },
+			focus = true,
+			layout = {
+				block = {
+					flavor = "com.superlogical.terminal.shell",
+					label = "scrollback",
+					options = { command = { "sh", "-c", script, "sh", ctx.block_id } },
+				},
+			},
+		}))
+	end,
+})
+rex.bind("ctrl+shift+h", "scrollback_nvim")
+
 -- Custom: nvim has no resume report, so Rex detects it from the command line.
 -- Only bare `nvim` and `nvim FILE` come back after a server restart; any
 -- flag or second argument (`nvim +40 f`, `nvim a b`) is not resumed.

@@ -1,3 +1,0 @@
-# rg flags for the picker (config.picker): dotfiles are searched, .git is not.
---hidden
---glob=!**/.git/*

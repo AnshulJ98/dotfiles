@@ -238,12 +238,6 @@ if ok_mason then
   sorted_lines('mason packages', packages)
 end
 
-local rtp = {}
-for _, path in ipairs(vim.opt.rtp:get()) do
-  if path:find('kitty', 1, true) then rtp[#rtp + 1] = path end
-end
-sorted_lines('kitty-scrollback rtp entries', rtp)
-
 dump('messages', vim.fn.execute 'messages')
 
 local lines = vim.split(table.concat(out, '\n'), '\n', { plain = true })

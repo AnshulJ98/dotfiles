@@ -106,6 +106,19 @@ local servers = {
     root_markers = { '.obsidian', '.moxide.toml', '.git' },
   },
 
+  -- Browser preview of the Markdown buffer, opened on <leader>mp
+  -- (config.markdown_reading). nvim-lspconfig's flags, --no-auto among them,
+  -- so nothing opens until asked, plus --tabs: without it a second request
+  -- only updates the tab already open and the browser stays in the background.
+  -- On the Mac the command names Brave: Safari is the default browser and its
+  -- HTTPS-only mode refuses http://localhost.
+  mpls = {
+    cmd = vim.list_extend(
+      { 'mpls', '--theme', 'dark', '--enable-emoji', '--enable-footnotes', '--no-auto', '--tabs' },
+      vim.fn.has 'mac' == 1 and { '--browser', 'Brave Browser' } or {}
+    ),
+  },
+
   -- SchemaStore's catalog (2.3 ms to build) is filled in when the server
   -- starts rather than at startup. In place, not by replacing
   -- config.settings: the client's own settings table is the same table,
@@ -190,6 +203,7 @@ require('mason-tool-installer').setup {
     'json-lsp',
     'lua-language-server',
     'markdown-oxide',
+    'mpls',
     'pyright',
     'vtsls',
     'yaml-language-server',

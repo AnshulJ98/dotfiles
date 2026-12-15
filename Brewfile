@@ -266,6 +266,7 @@ cask "stats"
 cask "temurin"
 # Open-source code editor
 cask "visual-studio-code@insiders"
+go "github.com/chrishrb/go-grip"
 go "github.com/go-delve/delve/cmd/dlv"
 go "golang.org/x/tools/gopls"
 uv "nano-pdf"

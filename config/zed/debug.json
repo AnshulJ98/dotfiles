@@ -1,0 +1,34 @@
+[
+  {
+    "adapter": "JavaScript",
+    "label": "ts launch file",
+    "type": "node",
+    "request": "launch",
+    "program": "$ZED_FILE",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "skipFiles": ["<node_internals>/**"]
+  },
+  {
+    "adapter": "JavaScript",
+    "label": "ts attach 9229",
+    "type": "node",
+    "request": "attach",
+    "address": "127.0.0.1",
+    "port": 9229
+  },
+  {
+    "adapter": "Debugpy",
+    "label": "py launch file",
+    "request": "launch",
+    "program": "$ZED_FILE"
+  },
+  {
+    "adapter": "Debugpy",
+    "label": "py attach 5678",
+    "request": "attach",
+    "connect": {
+      "host": "127.0.0.1",
+      "port": 5678
+    }
+  }
+]

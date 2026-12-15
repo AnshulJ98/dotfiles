@@ -1,5 +1,3 @@
--- Loads before config.picker, which uses mini.pick and mini.extra from here.
-
 vim.pack.add { 'https://github.com/nvim-mini/mini.nvim' }
 
 -- Folders mini.icons has no icon for, from the TypeScript projects; each is a
@@ -46,14 +44,28 @@ require('mini.surround').setup()
 require('mini.bufremove').setup()
 vim.keymap.set('n', '<leader>c', function() MiniBufremove.delete() end, { desc = '[C]lose buffer, keep the window' })
 
--- Records the files you visit; <leader>sv (config.picker) lists this
--- directory's by how often and how recently.
-require('mini.visits').setup()
-
--- Hex colours like #22d3b1 get their own colour as background. Comment
--- keywords (TODO, FIXME, ...) stay with todo-comments, which also has :TodoQuickFix.
+-- Hex colours like #22d3b1 get their own colour as background. TODO:, FIXME:,
+-- HACK: and NOTE: are painted wherever they appear, not only in comments.
 local hipatterns = require 'mini.hipatterns'
-hipatterns.setup { highlighters = { hex_color = hipatterns.gen_highlighter.hex_color() } }
+local function keyword(word, group) return { pattern = '%f[%w]()' .. word .. '():', group = group } end
+hipatterns.setup {
+  highlighters = {
+    hex_color = hipatterns.gen_highlighter.hex_color(),
+    fixme = keyword('FIXME', 'MiniHipatternsFixme'),
+    hack = keyword('HACK', 'MiniHipatternsHack'),
+    todo = keyword('TODO', 'MiniHipatternsTodo'),
+    note = keyword('NOTE', 'MiniHipatternsNote'),
+  },
+}
+
+-- A line down the indent scope the cursor is in. `ii`/`ai` select that scope
+-- and `[i`/`]i` jump to its ends (the defaults).
+require('mini.indentscope').setup { symbol = '│' }
+-- md-render's reading view indents its text; a guide there is noise.
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'md-render',
+  callback = function(event) vim.b[event.buf].miniindentscope_disable = true end,
+})
 
 -- gS toggles the arguments under the cursor between one line and
 -- several (its default key).

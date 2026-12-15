@@ -87,16 +87,6 @@ require('bearded').setup {
     for i, color in ipairs { '#ffee00', '#ff44ff', '#44ddff', '#cc88ff', '#44ffcc', '#ff3377' } do
       set('BracketPair' .. i, { fg = color })
     end
-    -- The active indent guide takes its bracket pair's colour, as VS Code's
-    -- bracket pair guides do (config.indent_line), dimmed so it sits just
-    -- above the inactive guides: each is the BracketPair colour blended over
-    -- the #151f27 background to a 3.2:1 contrast, against 2.56:1 for the
-    -- inactive guides. IblScope, the same blend of the foreground, is for a
-    -- scope with no bracket (a Lua `function ... end`).
-    for i, color in ipairs { '#707018', '#af37b6', '#2b768a', '#815da6', '#287969', '#c72e64' } do
-      set('IblScopeBracket' .. i, { fg = color })
-    end
-    set('IblScope', { fg = '#5e6f7d' })
     -- Bearded paints the winbar an opaque bold #07080d; dropbar's breadcrumbs
     -- sit on it in every window, where it read as a black strip over the
     -- translucent code. VS Code's breadcrumb.background is transparent too.
@@ -113,12 +103,10 @@ require('bearded').setup {
     for mode, color in pairs { Normal = c.blue, Insert = c.green, Visual = c.purple, Replace = c.red, Command = c.orange, Other = c.pink } do
       set('MiniStatuslineMode' .. mode, { fg = ui.uibackgroundalt, bg = color, bold = true })
     end
-    -- Per-level heading bands were already in this file (arc hex). Same six roles,
-    -- now from the active flavor. Heading text in a plain buffer stays Bearded yellow
-    -- (@markup.heading); render-markdown applies HnBg (priority 4096) on the line.
-    for i, color in ipairs { c.blue, c.green, c.purple, c.yellow, c.orange, c.pink } do
-      set('RenderMarkdownH' .. i .. 'Bg', { fg = color, bg = tint(color, bg, 0.10) })
-    end
+    -- One heading band for every level (config.markdown, markdown_reading).
+    -- Heading text in a plain buffer stays Bearded yellow (@markup.heading);
+    -- render-markdown applies H1Bg (priority 4096) on the line.
+    set('RenderMarkdownH1Bg', { fg = c.blue, bg = tint(c.blue, bg, 0.10) })
     -- @markup.raw stays Bearded purple (VS Code markup.inline.raw / fenced_code.block).
     -- @markup.bold is a stale capture; modern treesitter uses @markup.strong.
     set('@markup.strong', { fg = c.salmon, bold = true })

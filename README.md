@@ -11,6 +11,7 @@ home/              → ~/                                  shell rcs, .gitconfig
 config/nvim/       → ~/.config/nvim                      neovim (kickstart-based, lazy-lock committed)
 ../kitty-workspaces/config/kitty/ → ~/.config/kitty      terminal and workspaces, their own repo (install.sh clones it)
 config/hunk/       → ~/.config/hunk                      diff review TUI
+config/zed/        → ~/.config/zed/*                     Zed: settings, keymap, tasks, debug configs, themes (macOS)
 config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)
 ../kitty-workspaces/config/zmx/zmx-pick → ~/.local/bin/zmx-pick   zmx session switcher for any terminal (ssh, iPad)

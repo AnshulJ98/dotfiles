@@ -1,0 +1,86 @@
+[
+  {
+    "label": "npm: dev",
+    "command": "npm run dev",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["npm"]
+  },
+  {
+    "label": "npm: build",
+    "command": "npm run build",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "reveal": "always",
+    "tags": ["npm"]
+  },
+  {
+    "label": "npm: test",
+    "command": "npm test",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "reveal": "always",
+    "tags": ["npm"]
+  },
+  {
+    "label": "npm: lint",
+    "command": "npm run lint",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "reveal": "always",
+    "tags": ["npm"]
+  },
+  {
+    "label": "tsc: type-check",
+    "command": "npx tsc --noEmit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "reveal": "always",
+    "tags": ["typescript"]
+  },
+  {
+    "label": "git: status",
+    "command": "git status",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "reveal": "always",
+    "tags": ["git"]
+  },
+  {
+    "label": "git: lazygit",
+    "command": "lazygit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["git"]
+  },
+  {
+    "label": "python: run file",
+    "command": "python3 $ZED_FILE",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "reveal": "always",
+    "tags": ["python"]
+  },
+  {
+    // go-grip prints its URL on stderr; port 0 takes a free port. Brave by name: Safari refuses http://localhost.
+    "label": "Markdown: GitHub preview",
+    "command": "$HOME/go/bin/go-grip -b=false -p 0 \"$ZED_FILE\" 2>&1 | while IFS= read -r line; do case \"$line\" in *http://*) open -a 'Brave Browser' \"http://${line##*http://}\" ;; esac; done",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "never",
+    "tags": ["markdown"]
+  },
+  {
+    "label": "shell: open here",
+    "command": "zsh",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always",
+    "tags": ["shell"]
+  }
+]
