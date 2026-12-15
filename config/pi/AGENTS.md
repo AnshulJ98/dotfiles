@@ -197,7 +197,7 @@ tables, images, OCR, creation, and forms.
   compaction, rendering, in-loop retry), or no tool can see it. Use a
   skill with snippets when an agent needs the steps.
 - Dependencies point one way. A core imports nothing from its host
-  (kitty, pi, nvim, zmx); thin adapters call the core. A dependency
+  (rex, pi, nvim); thin adapters call the core. A dependency
   cycle between modules or products is a defect: break it with a
   written contract instead of adding to it.
 - Pieces combine through documented contracts (a CLI with flags and
