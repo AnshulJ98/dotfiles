@@ -98,6 +98,26 @@ vim.api.nvim_create_autocmd('FileType', {
       -- _set_kitty_supported is md-render's test hook, not public API (checked
       -- against v3.11.2); tests/markdown_images.lua fails if it goes.
       if vim.env.TERM_PROGRAM == 'rex' then require('md-render.image')._set_kitty_supported(true) end
+      -- md-render decodes PNG, JPEG and WebP only, so a local SVG stays a link.
+      -- With rsvg-convert installed (Yazi's svg opener uses it too), image.resolve
+      -- hands back a cached PNG instead. resolve is an internal function (checked
+      -- against v3.11.2); tests/markdown_images.lua fails if it goes. A remote
+      -- SVG is not covered: md-render rejects it before resolve sees a file.
+      if vim.fn.executable 'rsvg-convert' == 1 then
+        local image = require 'md-render.image'
+        local resolve = image.resolve
+        local dir = vim.fn.stdpath 'cache' .. '/md-render/svg'
+        image.resolve = function(src, base_dir)
+          local path = resolve(src, base_dir)
+          if not path or not path:lower():match '%.svg$' then return path end
+          local stat = vim.uv.fs_stat(path)
+          local png = ('%s/%s.png'):format(dir, vim.fn.sha256(path .. ':' .. (stat and stat.mtime.sec or 0)))
+          if vim.fn.filereadable(png) == 1 then return png end
+          vim.fn.mkdir(dir, 'p')
+          local done = vim.system({ 'rsvg-convert', '-w', '2000', '-o', png, path }):wait()
+          return done.code == 0 and png or path
+        end
+      end
       local ok_ts, text_size = pcall(require, 'md-render.text_size')
       -- In place, headings stay plain unless <leader>ms asks: in kitty each scroll drops them to plain size until md-render repaints.
       if ok_ts then text_size.setup { enabled = false } end
