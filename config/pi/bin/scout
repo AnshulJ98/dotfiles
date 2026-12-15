@@ -757,7 +757,6 @@ kitty_launch() {
   # a worker's cwd is a sibling worktree; --cwd below is the worker's, never the caller's.
   source="$(kitten @ --to "$KITTY_LISTEN_ON" ls --match "id:$KITTY_WINDOW_ID" 2>/dev/null)" || return 1
   [[ "$source" == *'"id"'* ]] || return 1
-  PANE_EXT=(-e "$DIR/../extensions/pi-holder.ts")
   write_pane_script
   PANE="$(kitten @ --to "$KITTY_LISTEN_ON" launch --type=tab --keep-focus --hold \
     --match "window_id:$KITTY_WINDOW_ID" --source-window "id:$KITTY_WINDOW_ID" --add-to-session . \

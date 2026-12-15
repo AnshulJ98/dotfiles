@@ -26,7 +26,7 @@ On a fresh Mac, open Rex, enable Settings > General > Remote Control,
 then run theme --import-rex once. It imports all palettes and selects
 the shared theme. Normal switches change Rex's light/dark mode too.
 
-Reloads Rex (Mac), kitty, nvim, JankyBorders, Vicinae and cava; rebuilds bat's cache.
+Reloads Rex (Mac), nvim, JankyBorders, Vicinae and cava; rebuilds bat's cache.
 Restart yazi, lazygit, hunk, btop and Marta. In pi, run /reload.
 Open a new shell after first installation for shell and lazygit settings.
 EOF
@@ -103,8 +103,7 @@ warn() { echo "theme: $*" >&2; }
 if [ "$(uname -s)" = Darwin ] && command -v rex >/dev/null && pgrep -x Rex >/dev/null; then
   rex_theme "$name" || warn "Rex did not reload; check Remote Control and imported themes"
 fi
-pkill -USR1 -x kitty || true # kitty reloads its config on SIGUSR1; no process is fine.
-pkill -USR2 -x cava || true  # cava reloads its colours on SIGUSR2.
+pkill -USR2 -x cava || true # cava reloads its colours on SIGUSR2.
 . "$T/$name/colors.sh"
 if pgrep -x borders >/dev/null; then
   borders active_color="$BORDER_ACTIVE" inactive_color="$BORDER_INACTIVE" || warn "borders did not reload"

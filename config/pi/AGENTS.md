@@ -354,15 +354,16 @@ For runs that change files or span many steps:
 Repos in `~/Dev` on the Mac:
 
 - `dotfiles` (public): config and the pi harness; source of the global
-  AGENTS.md. Its `install.sh` clones and links `agent-skills`,
-  `kitty-workspaces` and Anthropic's document skills. Work happens on
+  AGENTS.md. Its `install.sh` clones and links `agent-skills`
+  and Anthropic's document skills. Work happens on
   `dev` on the Mac and merges to `master` with `--no-ff`; winpc pulls
   `master`.
 - `agent-skills` (public): my skills, linked as `~/.agents/skills`. Tests:
   `./check.sh`, run by CI.
 - `agent-eval` (private): the eval harness for the pi config, frozen.
-- `kitty-workspaces` (public): my kitty config with the zmx workspace
-  layer (`zws`, `kmain`), linked as `~/.config/kitty`. Tests:
+- `kitty-workspaces` (public): legacy checkout of my kitty config with the
+  zmx workspace layer (`zws`, `kmain`); not automatically cloned or linked
+  by `install.sh`. Tests:
   `config/kitty/check.sh`, run by CI.
 - `memory` (private): `memory.md`, linked from `~/.pi/agent/memory.md` and
   committed and pushed every 10 minutes by `memory-sync`. Memory never goes

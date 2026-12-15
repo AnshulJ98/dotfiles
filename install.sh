@@ -109,13 +109,6 @@ link "$DOT/config/rex/init.lua" "$HOME/.config/rex/init.lua"
 [ "$OS" = Darwin ] && for f in settings.json keymap.json tasks.json debug.json themes/dotfiles.json; do
   link "$DOT/config/zed/$f" "$HOME/.config/zed/$f"
 done
-# The kitty workspace layer is its own repo, cloned beside this one. It is edited there, so an
-# existing clone is left as it is.
-KW="${KITTY_WORKSPACES:-$(dirname "$DOT")/kitty-workspaces}"
-if [ ! -d "$KW/.git" ]; then
-  git clone -q https://github.com/AnshulJ98/kitty-workspaces "$KW" || warn "kitty-workspaces clone failed"
-fi
-link "$KW/config/kitty" "$HOME/.config/kitty"
 [ "$OS" = Darwin ] && link "$DOT/config/aerospace" "$HOME/.config/aerospace"
 [ "$OS" = Darwin ] && link "$DOT/config/borders" "$HOME/.config/borders"
 link "$DOT/config/yazi" "$HOME/.config/yazi"
@@ -128,14 +121,11 @@ for cf in /mnt/c/Users/*/AppData/Local/Microsoft/FontCache/4/CloudFonts; do
 done
 # Hunk reuses the yazi syntax theme and the lazygit palette.
 link "$DOT/config/hunk" "$HOME/.config/hunk"
-# One directory per theme. `theme <name>` repoints config/themes/current, and kitty, git,
-# lazygit, yazi, hunk, Marta, borders and the kitty pickers read their colours through it.
+# Shared theme files are resolved through config/themes/current.
 link "$DOT/config/themes" "$HOME/.config/themes"
 # Initialise before tools resolve their theme files, without reloading running apps.
 [ -e "$DOT/config/themes/current" ] || ln -sfn midnightvoid "$DOT/config/themes/current"
 link "$DOT/config/themes/theme" "$HOME/.local/bin/theme"
-# zmx session switcher for any terminal: ssh -t host '~/.local/bin/zmx-pick' (iPad, WSL).
-link "$KW/config/zmx/zmx-pick" "$HOME/.local/bin/zmx-pick"
 # agent-browser with its own profile; `agb --brave` drives the real Brave in emergencies.
 # Mac only: winpc runs agent-browser against its Brave service (durable-agent/browser).
 [ "$OS" = Darwin ] && link "$DOT/config/agent-browser/agb" "$HOME/.local/bin/agb"

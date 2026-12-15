@@ -57,15 +57,7 @@ fi
 have fdfind && ! have fd && ln -s "$(command -v fdfind)" "$BIN/fd"
 have batcat && ! have bat && ln -s "$(command -v batcat)" "$BIN/bat"
 
-# Pinned to match the Mac; bump both together.
-ZMX_VERSION=1.0.1
-if ! "$BIN/zmx" version 2>/dev/null | grep -q "$ZMX_VERSION"; then
-  log "zmx $ZMX_VERSION..."
-  curl -fsSL "https://zmx.sh/a/zmx-$ZMX_VERSION-linux-$(uname -m).tar.gz" | tar -xz -C "$BIN" zmx
-fi
-ok "zmx $("$BIN/zmx" version | head -1)"
-
-# apt's fzf lags too; the pickers (zpick, zmx-pick) are built against this one.
+# Ubuntu's fzf lags behind upstream.
 FZF_VERSION=0.75.0
 if ! "$BIN/fzf" --version 2>/dev/null | grep -q "^$FZF_VERSION "; then
   log "fzf $FZF_VERSION..."
@@ -73,14 +65,6 @@ if ! "$BIN/fzf" --version 2>/dev/null | grep -q "^$FZF_VERSION "; then
   curl -fsSL "https://github.com/junegunn/fzf/releases/download/v$FZF_VERSION/fzf-$FZF_VERSION-linux_$fzf_arch.tar.gz" | tar -xz -C "$BIN" fzf
 fi
 ok "fzf $("$BIN/fzf" --version)"
-
-# kitty from upstream (apt lags); the remote end needs its shell integration and kitten.
-if ! "$HOME/.local/kitty.app/bin/kitty" --version >/dev/null 2>&1; then
-  log "kitty..."
-  curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
-fi
-ln -sf "$HOME/.local/kitty.app/bin/kitty" "$HOME/.local/kitty.app/bin/kitten" "$BIN/"
-ok "$(kitty --version)"
 
 export NVM_DIR="$HOME/.nvm"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
@@ -109,7 +93,7 @@ NPM_PKGS=(tree-sitter-cli hunkdiff @ast-grep/cli markdownlint-cli2 @steipete/sum
 log "npm: ${NPM_PKGS[*]}"
 npm install -g --silent "${NPM_PKGS[@]}"
 ok "npm globals"
-# Link hunk's prebuilt binary: the npm shim needs node, which a non-interactive ssh (kitty's zrun) lacks.
+# Link hunk's prebuilt binary: non-interactive SSH may lack node for the npm shim.
 case "$(uname -m)" in aarch64 | arm64) HUNK_ARCH=arm64 ;; *) HUNK_ARCH=x64 ;; esac
 for h in "$(npm root -g)"/hunkdiff/node_modules/hunkdiff-linux-$HUNK_ARCH/bin/hunk "$(npm root -g)"/hunkdiff-linux-$HUNK_ARCH/bin/hunk; do
   [ -x "$h" ] && {
