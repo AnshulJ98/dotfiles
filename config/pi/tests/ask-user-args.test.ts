@@ -19,7 +19,7 @@ const cases: {
   want: Record<string, unknown>;
 }[] = [
   {
-    name: "batch: empty top-level fields and booleans are dropped",
+    name: "batch: top-level fields pass through; pi-ask-user 0.17.2 ignores them",
     input: {
       question: "Cache settings",
       context: "",
@@ -31,14 +31,13 @@ const cases: {
     },
     want: {
       question: "Cache settings",
+      context: "",
+      options: [],
+      allowMultiple: false,
+      allowFreeform: false,
       displayMode: "overlay",
       questions: [backend, ttl],
     },
-  },
-  {
-    name: "batch: a real top-level context stays so pi-ask-user can reject it",
-    input: { context: "No config found.", questions: [backend, ttl] },
-    want: { context: "No config found.", questions: [backend, ttl] },
   },
   {
     name: "one question padded with a blank entry becomes a single question",
