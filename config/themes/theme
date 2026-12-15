@@ -2,9 +2,9 @@
 # theme [name]: switch every themed tool to config/themes/<name>. With no name, list the themes.
 #
 # A theme is a directory of per-tool colour files, and config/themes/current is a symlink to the
-# active one. Each tool reads its file through that link: kitty and git by include, lazygit by
-# LG_CONFIG_FILE, yazi, hunk and Marta through symlinked config files, borders and the kitty
-# pickers by sourcing colors.sh. nvim loads colors/<name>.lua when the theme has one, else
+# active one. Each tool reads its file through that link: git by include, lazygit by
+# LG_CONFIG_FILE, yazi, hunk and Marta through symlinked config files, borders by sourcing
+# colors.sh. nvim loads colors/<name>.lua when the theme has one, else
 # Bearded (lua/config/colorscheme.lua). So a switch is a relink, then telling what is running
 # to reload.
 set -euo pipefail
