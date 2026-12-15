@@ -557,6 +557,30 @@ class ThemeTests(unittest.TestCase):
         self.assertFalse(dest.parent.is_symlink())
         self.assertNotIn("rex ", (self.base / "apps.log").read_text())
 
+    @unittest.skipUnless(os.uname().sysname == "Darwin", "Zed is linked on macOS only")
+    def test_installer_links_zed_files_and_leaves_its_state(self):
+        dot = self.fake_dotfiles()
+        (dot / "config/zed").symlink_to(ROOT.parent / "zed")
+        zed = self.home / ".config/zed"
+        (zed / "prompts").mkdir(parents=True)
+        subprocess.run(
+            ["bash", str(ROOT.parents[1] / "install.sh")],
+            env=dict(self.env, DOT=str(dot)),
+            capture_output=True,
+            timeout=10,
+            check=True,
+        )
+        for name in [
+            "settings.json",
+            "keymap.json",
+            "tasks.json",
+            "debug.json",
+            "themes/dotfiles.json",
+        ]:
+            self.assertTrue((zed / name).samefile(ROOT.parent / "zed" / name), name)
+        self.assertFalse(zed.is_symlink())
+        self.assertTrue((zed / "prompts").is_dir())
+
     def test_installer_initialises_and_preserves_selection_on_rerun(self):
         dot = self.fake_dotfiles()
         self.env["DOT"] = str(dot)

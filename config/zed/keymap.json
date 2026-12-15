@@ -1,0 +1,185 @@
+// Zed vim mode with the nvim config's keys (~/Dev/dotfiles/config/nvim/lua/config/*.lua).
+// Leader is space.
+[
+  // Window focus, like smart-splits <C-h/j/k/l> (ui.lua). Panels and docks too.
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-/": "terminal_panel::Toggle",
+      "f5": "debugger::Start",
+      "shift-f5": "debugger::Stop",
+      "ctrl-shift-f5": "debugger::Restart",
+      "f8": "debug_panel::ToggleFocus"
+    }
+  },
+  {
+    "context": "Workspace && debugger_stopped",
+    "bindings": {
+      "f5": "debugger::Continue",
+      "f1": "debugger::StepInto",
+      "f2": "debugger::StepOver",
+      "f3": "debugger::StepOut"
+    }
+  },
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-/": "terminal_panel::Toggle",
+      "alt-enter": "workspace::ToggleZoom"
+    }
+  },
+  // Normal and visual mode.
+  {
+    "context": "VimControl && !menu",
+    "bindings": {
+      // Zed binds bare space to vim::WrappingRight. That makes every leader chord
+      // ambiguous, so after 1 s Zed runs it and the which-key popup closes.
+      "space": null,
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "shift-pageup": "vim::ScrollUp",
+      "shift-pagedown": "vim::ScrollDown",
+
+      // Pickers (picker.lua)
+      "space s f": "file_finder::Toggle",
+      "space s .": "file_finder::Toggle",
+      "space s g": "pane::DeploySearch",
+      "space s w": "pane::DeploySearch",
+      "space s shift-r": ["pane::DeploySearch", { "replace_enabled": true }],
+      "space s k": "zed::OpenKeymap",
+      "space s s": "command_palette::Toggle",
+      "space s c": "command_palette::Toggle",
+      "space s d": "diagnostics::Deploy",
+      "space s n": "zed::OpenSettingsFile",
+      "space space": "tab_switcher::Toggle",
+      "space /": "buffer_search::Deploy",
+      "\\": "project_panel::ToggleFocus",
+
+      // Buffers and scratch
+      "space c": "pane::CloseActiveItem",
+      "space x x": "workspace::NewFile",
+
+      // Windows (ui.lua)
+      "space w h": "vim::ResizePaneLeft",
+      "space w l": "vim::ResizePaneRight",
+      "space w k": "vim::ResizePaneUp",
+      "space w j": "vim::ResizePaneDown",
+      "space w s h": "workspace::SwapPaneLeft",
+      "space w s l": "workspace::SwapPaneRight",
+      "space w s k": "workspace::SwapPaneUp",
+      "space w s j": "workspace::SwapPaneDown",
+      "space w =": "vim::ResetPaneSizes",
+      "space w v": "pane::SplitRight",
+      "space w -": "pane::SplitDown",
+      "space w q": "pane::CloseAllItems",
+      "space w o": "workspace::CloseInactiveTabsAndPanes",
+      "space w z": "workspace::ToggleZoom",
+
+      // LSP: gr* (rename, refs, impl, type def, code action), gd, K are Zed vim defaults.
+      "g r shift-d": "editor::GoToDeclaration",
+      "g r d": "editor::GoToDefinition",
+      "g shift-o": "outline::Toggle",
+      "g shift-w": "project_symbols::Toggle",
+      "space f": "editor::Format",
+      "space t h": "editor::ToggleInlayHints",
+      "space t o": "outline_panel::ToggleFocus",
+
+      // Diagnostics: ]d [d are defaults.
+      "space q": "diagnostics::Deploy",
+      "space t d": "editor::ToggleDiagnostics",
+
+      // Git (gitsigns.lua): ]c [c are defaults.
+      "space h s": "git::ToggleStaged",
+      "space h r": "git::Restore",
+      "space h shift-s": "git::StageFile",
+      "space h shift-r": "git::RestoreFile",
+      "space h p": "editor::ToggleSelectedDiffHunks",
+      "space h i": "editor::ToggleSelectedDiffHunks",
+      "space h b": "editor::BlameHover",
+      "space h d": "git::Diff",
+      "space h shift-d": "git::Blame",
+      "space t b": "editor::ToggleGitBlameInline",
+
+      // mini.jump2d
+      "space j": "vim::HelixJumpToWord",
+
+      // Markdown (markdown_reading.lua)
+      "space m r": "markdown::OpenPreview",
+      "space m o": "markdown::OpenPreviewToTheSide",
+      // go-grip in the browser, as <leader>mg in nvim (tasks.json)
+      "space m g": ["task::Spawn", { "task_name": "Markdown: GitHub preview" }],
+
+      // Debug (dap/setup.lua)
+      "space b": "editor::ToggleBreakpoint",
+      "space shift-b": "editor::EditLogBreakpoint",
+      "space d shift-l": "editor::EditLogBreakpoint",
+      "space d t": "debugger::Stop",
+      "space d r": "debugger::Restart",
+      "space d c": "debugger::RunToCursor",
+      "space d l": "debugger::Rerun",
+      "space d p": "debugger::Pause",
+      "space d shift-p": "debug_panel::ToggleFocus"
+    }
+  },
+  // mini.surround: sa{motion}{char}, sd{char}, sr{old}{new}.
+  {
+    "context": "vim_mode == normal && !menu",
+    "bindings": {
+      "s a": "vim::PushAddSurrounds",
+      "s d": "vim::PushDeleteSurrounds",
+      "s r": "vim::PushChangeSurrounds"
+    }
+  },
+  {
+    "context": "vim_mode == visual && !menu",
+    "bindings": {
+      "s a": "vim::PushAddSurrounds",
+      // keep the selection after indenting (keymaps.lua)
+      ">": ["workspace::SendKeystrokes", "> g v"],
+      "<": ["workspace::SendKeystrokes", "< g v"]
+    }
+  },
+  // blink.cmp default preset: <C-y> accepts.
+  {
+    "context": "Editor && showing_completions",
+    "bindings": {
+      "ctrl-y": "editor::ConfirmCompletion"
+    }
+  },
+  // mini.files toggle with \ from inside the tree; j/k/h/l etc. are vim.json defaults.
+  {
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "\\": "workspace::ToggleLeftDock",
+      "ctrl-l": "workspace::ActivatePaneRight"
+    }
+  },
+  {
+    // Markdown opens rendered (settings.json): the same keys as in the source.
+    // A task has no file to name from the preview, so space m g switches to the source first and stays there.
+    "context": "MarkdownPreview",
+    "bindings": {
+      "space m r": "markdown::CloseAndReturnToEditor",
+      "space m g": ["workspace::SendKeystrokes", "space m r space m g"]
+    }
+  },
+  {
+    "context": "EmptyPane || SharedScreen",
+    "bindings": {
+      "space s f": "file_finder::Toggle",
+      "space s g": "pane::DeploySearch",
+      "space space": "tab_switcher::Toggle",
+      "\\": "project_panel::ToggleFocus"
+    }
+  }
+]
