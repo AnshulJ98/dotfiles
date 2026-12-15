@@ -13,15 +13,15 @@
     "toggle": "alt+space"
   },
 
-  // Same family as kitty (config/kitty/kitty.conf font_family). Size stays on the
-  // platform default: kitty's 18pt would overflow the 770x480 launcher layout.
+  // Same family as the Rex terminal font (config/rex/setup.sh). Size stays on the
+  // platform default: the terminal's 18pt would overflow the 770x480 launcher layout.
   "font": {
     "normal": {
       "family": "Iosevka Term"
     }
   },
 
-  // Raycast pins one theme regardless of system appearance; this pins the kitty palette.
+  // Raycast pins one theme regardless of system appearance; this pins the midnightvoid palette.
   "theme": {
     "light": { "name": "midnightvoid" },
     "dark": { "name": "midnightvoid" }

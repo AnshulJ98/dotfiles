@@ -9,7 +9,7 @@ local api = vim.api
 local statusline = require 'mini.statusline'
 
 local MODES = { 'Normal', 'Insert', 'Visual', 'Replace', 'Command', 'Other' }
--- Block ends, from the powerline range kitty maps to the Nerd Font.
+-- Block ends, from the Nerd Font's powerline range.
 local RIGHT, LEFT = '\u{e0b0}', '\u{e0b2}'
 local SIGNS = {
   { 'ERROR', 'Error', '\u{f057} ' },

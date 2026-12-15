@@ -1,4 +1,4 @@
-# Colours the shell sets itself, written as ANSI indexes so they follow whichever kitty theme is loaded.
+# Colours the shell sets itself, written as ANSI indexes so they follow whichever terminal theme is loaded.
 # Same file for every theme. Source it at the end of ~/.zshrc (after the plugins and ~/.p10k.zsh).
 
 # GNU ls, fd, eza and zsh completion. The built-in defaults put text on coloured backgrounds (white on red,
@@ -9,7 +9,7 @@ export LSCOLORS='ExgxfxdxcxDxdxBxDxExEx'
 export BAT_THEME=current
 
 # fzf (zi, ad-hoc pipes): its defaults are fixed 256-colour olives and greys. These follow the palette;
-# 235 is the selection colour. The kitty pickers set their own colours.
+# 235 is the selection colour.
 export FZF_DEFAULT_OPTS='--color=fg:-1,bg:-1,hl:3,hl+:3,fg+:-1:bold,bg+:235,gutter:-1,prompt:4,pointer:1,marker:2,spinner:8,info:8,header:8,border:8,label:8,separator:8,scrollbar:8,preview-border:8'
 
 # Was fg=#666666,bold: a fixed grey that ignores the theme. Bright black is held near 4:1 in every palette.
@@ -24,7 +24,7 @@ FAST_HIGHLIGHT_STYLES[here-string-text]='fg=yellow'
 FAST_HIGHLIGHT_STYLES[here-string-var]='fg=cyan'
 FAST_HIGHLIGHT_STYLES[subtle-bg]='underline'
 
-# powerlevel10k: the 256-colour indexes it uses are generated from the theme by kitty (palette_generate), so most of the
+# powerlevel10k: the 256-colour indexes it uses are generated from the theme (kitty's palette_generate, baked into themes/rex), so most of the
 # prompt already follows. These are the shown segments that came out under 4.5:1 on at least one palette.
 typeset -g POWERLEVEL9K_DIR_FOREGROUND=4
 typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND=12

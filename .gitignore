@@ -53,7 +53,7 @@ ide/
 config/pi/bin/pi
 
 
-# Python bytecode (kitty compiles its watcher next to it)
+# Python bytecode
 __pycache__/
 config/wezterm/local.lua
 config/powershell/local.ps1
