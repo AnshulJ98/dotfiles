@@ -4,3 +4,25 @@
 # Headless soffice (office skills) on the Mac sees only its bundled fonts unless
 # FONTCONFIG_FILE names a config; ours adds Office's fonts (Aptos) to Homebrew's.
 [[ -f /opt/homebrew/etc/fonts/fonts.conf ]] && export FONTCONFIG_FILE="$HOME/.config/fontconfig/fonts.conf"
+
+# Settings for programs, not the prompt: here so commands that Rex starts through a
+# login shell (rex window new -- pi) get them; that shell skips .zshrc.
+export EDITOR='nvim'
+
+# Pi. Anthropic prompt-cache TTL: "long" requests 1h retention on models that
+# support it, else falls back to the default 5m (pi-ai anthropic-messages.js).
+export PI_CACHE_RETENTION=long
+# ask_user: open oversized context fully expanded instead of collapsed.
+export PI_ASK_USER_CONTEXT_EXPANDED=true
+# ask_user: render in-place; the overlay compositor cannot draw over inline
+# terminal images (edlsh/pi-ask-user#8).
+export PI_ASK_USER_DISPLAY_MODE=inline
+
+# Homebrew's ImageMagick has no librsvg delegate, so it decodes SVG with its
+# internal MSVG renderer and dies on @font-face fonts (any ImageMagick consumer of SVG).
+# ~/.config/ImageMagick is searched AFTER the Homebrew config, so the override
+# there only wins from this path. See config/imagemagick/delegates.xml.
+export MAGICK_CONFIGURE_PATH="$HOME/.config/ImageMagick"
+
+# lazygit merges the active theme's colours over its own config; `theme <name>` switches themes.
+export LG_CONFIG_FILE="$HOME/Library/Application Support/lazygit/config.yml,$HOME/.config/themes/current/lazygit.yml"
