@@ -53,7 +53,6 @@
     "~/Dev/dotfiles/config/pi/extensions/kitty-links.ts",
     "~/Dev/dotfiles/config/pi/extensions/docs.ts",
     "~/Dev/dotfiles/config/pi/extensions/ask-user-args.ts",
-    "~/Dev/dotfiles/config/pi/extensions/pi-holder.ts",
     "~/Dev/dotfiles/config/pi/extensions/health-footer.ts",
     "~/Dev/dotfiles/config/pi/extensions/where.ts",
     "-builtin:mcp",

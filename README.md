@@ -14,7 +14,6 @@ config/hunk/       → ~/.config/hunk                      diff review TUI
 config/zed/        → ~/.config/zed/*                     Zed: settings, keymap, tasks, debug configs, themes (macOS)
 config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)
-config/rootshell/  → iCloud Drive/rootshell (copied)     rootshell on the iPad (the file says how)
 config/pi/         → ~/.pi/agent/*                       pi coding agent (see below)
 ../agent-skills/   → ~/.agents/skills                    my skills, their own repo (install.sh clones it)
 vscode-insiders/   → ~/Library/.../Code*/User            settings, keybindings, snippets, custom CSS

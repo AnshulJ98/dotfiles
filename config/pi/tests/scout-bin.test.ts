@@ -1463,7 +1463,6 @@ test("kitty: pane script keeps its secrets private, excludes old identities and 
   const captured = await capturePaneScript(env, scoutRoot);
   assert.equal(captured.mode, 0o600);
   assert.doesNotMatch(captured.text, /^export (KITTY_|ZMX_SESSION=)/m);
-  assert.match(captured.text, /extensions\/pi-holder\.ts/);
   assert.equal(existsSync(captured.path), false);
 });
 
