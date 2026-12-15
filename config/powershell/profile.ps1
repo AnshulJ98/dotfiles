@@ -78,7 +78,7 @@ if (Get-Module PSReadLine) {
   Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
   Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
   Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
-  # Word jumps, as in kitty.
+  # Word jumps, as in the Mac terminal.
   Set-PSReadLineKeyHandler -Chord Alt+LeftArrow, Ctrl+LeftArrow -Function BackwardWord
   Set-PSReadLineKeyHandler -Chord Alt+RightArrow, Ctrl+RightArrow -Function ForwardWord
 

@@ -1,4 +1,4 @@
--- Rounded panes, matching kitty's window_border_radius.
+-- Rounded panes.
 require("full-border"):setup({ set = "rounded" })
 
 require("git"):setup({ order = 1500 })

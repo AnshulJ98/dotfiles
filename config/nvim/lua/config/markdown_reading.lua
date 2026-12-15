@@ -145,7 +145,7 @@ vim.api.nvim_create_autocmd('FileType', {
       vim.g.md_reading_loaded = true
       vim.pack.add { { src = 'https://github.com/delphinus/md-render.nvim', version = vim.version.range '3.*' } }
       -- md-render leaves a link click to the terminal when it speaks OSC 8, but
-      -- with the mouse on, nvim gets the click and kitty never sees it.
+      -- with the mouse on, nvim gets the click and the terminal never sees it.
       -- Claiming no OSC 8 makes md-render open the
       -- link itself with vim.ui.open, so a plain click works everywhere.
       local ok_du, display_utils = pcall(require, 'md-render.display_utils')

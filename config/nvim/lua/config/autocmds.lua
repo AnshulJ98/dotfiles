@@ -6,7 +6,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 
 -- 'autoread' only compares timestamps after a shell command (`:help
 -- timestamp`), so a file rewritten by a formatter, an agent in the
--- integrated terminal or another kitty tab stayed stale until `:!`.
+-- integrated terminal or another terminal tab stayed stale until `:!`.
 -- `:checktime` is not allowed from the command-line window.
 vim.api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'TermClose', 'TermLeave' }, {
   desc = 'Reload files changed outside of nvim',
