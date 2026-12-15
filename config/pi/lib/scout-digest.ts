@@ -1,6 +1,5 @@
 /**
- * Scout digest: the pure core of extensions/scout-pane.ts. Picks what a pane
- * scout returns from its session branch; the extension does the file writes.
+ * Picks what bin/scout returns from its session. The wrapper does the I/O.
  *
  * A read scout returns every finished answer (stopReason "stop") since the last
  * user message, in order: a late custom message (pi-web-access's
