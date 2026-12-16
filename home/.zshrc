@@ -159,19 +159,6 @@ case ":$PATH:" in *:"$HOME/.local/bin":*) ;; *) export PATH="$HOME/.local/bin:$P
 # worktrunk: lets `wt switch` cd into the worktree it opens.
 command -v wt >/dev/null && eval "$(wt config shell init zsh)"
 
-# zmx attach NAME through zmx-pick (config/zmx/zmx.zsh, found beside the linked zmx-pick)
-_zmx_zsh=$HOME/.local/bin/zmx-pick
-_zmx_zsh=${_zmx_zsh:P:h}/zmx.zsh
-[[ -f $_zmx_zsh ]] && source $_zmx_zsh
-unset _zmx_zsh
-
-# Inside zmx (every kitty pane, see kitty/bin/zshell) the environment is frozen when the session
-# starts; after a reattach refresh it from the attaching client, so KITTY_WINDOW_ID is right.
-if [[ -n $ZMX_SESSION ]]; then
-  _zmx_env() { eval "$(zmx print-env -s . 2>/dev/null)" }
-  precmd_functions+=(_zmx_env)
-fi
-
 # alt-c: fuzzy cd with fzf's own widget (fzf --zsh, key bindings only): `.` and `..`
 # first, then this folder's own folders, then zoxide's ranked folders, then folders 2 to 3
 # deep. zoxide's paths under this folder are shown relative, so none is listed twice. The
