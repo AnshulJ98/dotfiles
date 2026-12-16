@@ -54,36 +54,38 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(result.stdout, "ready\n")
         self.assertEqual(result.stderr, "")
 
-    def test_rexpad_fonts_are_set_only_when_installed(self):
-        for regular, bold in (
-            (False, False),
-            (True, False),
-            (False, True),
-            (True, True),
-        ):
-            with (
-                self.subTest(regular=regular, bold=bold),
-                tempfile.TemporaryDirectory() as directory,
-            ):
-                fonts = Path(directory) / ".local/share/fonts"
-                fonts.mkdir(parents=True)
-                if regular:
-                    (fonts / "Inter-Regular.otf").touch()
-                if bold:
-                    (fonts / "Inter-Bold.otf").touch()
+    def test_rexpad_prefers_mac_iosevka_then_local_iosevka_then_inter(self):
+        names = (
+            "Library/Fonts/IosevkaNerdFont-Regular.ttf",
+            "Library/Fonts/IosevkaNerdFont-Bold.ttf",
+            ".local/share/fonts/IosevkaNerdFont-Regular.ttf",
+            ".local/share/fonts/IosevkaNerdFont-Bold.ttf",
+            ".local/share/fonts/Inter-Regular.otf",
+            ".local/share/fonts/Inter-Bold.otf",
+        )
+        for mask in range(64):
+            with self.subTest(mask=mask), tempfile.TemporaryDirectory() as directory:
+                home = Path(directory)
+                installed = {name for i, name in enumerate(names) if mask & (1 << i)}
+                for name in installed:
+                    font = home / name
+                    font.parent.mkdir(parents=True, exist_ok=True)
+                    font.touch()
                 result = self.run_zsh(
-                    f'set -e; source "{HOME / ".zshenv"}"; '
+                    f'set -e; export REXPAD_FONT=old REXPAD_FONT_BOLD=old; source "{HOME / ".zshenv"}"; '
                     'print -r -- "${REXPAD_FONT:-unset}|${REXPAD_FONT_BOLD:-unset}"',
                     directory,
                 )
-                expected_regular = (
-                    str(fonts / "Inter-Regular.otf") if regular else "unset"
+                regular = next(
+                    (str(home / name) for name in names[::2] if name in installed),
+                    "unset",
                 )
-                expected_bold = str(fonts / "Inter-Bold.otf") if bold else "unset"
+                bold = next(
+                    (str(home / name) for name in names[1::2] if name in installed),
+                    "unset",
+                )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(
-                    result.stdout.strip(), f"{expected_regular}|{expected_bold}"
-                )
+                self.assertEqual(result.stdout.strip(), f"{regular}|{bold}")
 
     def test_missing_homebrew_does_not_print_a_login_error(self):
         with tempfile.TemporaryDirectory() as directory:
