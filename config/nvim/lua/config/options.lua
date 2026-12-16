@@ -61,7 +61,7 @@ vim.o.laststatus = 3
 -- than scrolling the code window to hold the cursor row.
 vim.o.splitkeep = 'screen'
 
--- kitty shows the window title in its tab: `file - project`.
+-- Rex shows the window title in the pane header: `file - project`.
 vim.o.title = true
 vim.o.titlestring = "%t%( %M%) - %{fnamemodify(getcwd(), ':t')}"
 

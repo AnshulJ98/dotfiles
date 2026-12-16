@@ -11,15 +11,6 @@ local function tint(color, bg, alpha)
   return '#' .. table.concat(out)
 end
 
--- kitty applies background_opacity to every cell whose background equals the terminal
--- default by value (kitty.conf, background_opacity), so with kitty on the same Bearded
--- flavor the editor went translucent despite transparent = false. Moving the blue
--- channel by 1/255 keeps nvim opaque and is invisible.
-local function opaque(bg)
-  local b = tonumber(bg:sub(6, 7), 16)
-  return bg:sub(1, 5) .. string.format('%02x', b == 255 and 254 or b + 1)
-end
-
 require('bearded').setup {
   flavor = 'hc-midnightvoid', -- see require('bearded').available_flavors()
   transparent = true,
@@ -31,10 +22,9 @@ require('bearded').setup {
     local c, ui, levels = palette.colors, palette.ui, palette.levels
     local bg = ui.uibackground
     if not opts.transparent then
-      local solid = opaque(bg)
-      set('Normal', { fg = ui.default, bg = solid })
-      set('NormalNC', { fg = ui.default, bg = solid })
-      set('WinSeparator', { fg = ui.border, bg = solid })
+      set('Normal', { fg = ui.default, bg = bg })
+      set('NormalNC', { fg = ui.default, bg = bg })
+      set('WinSeparator', { fg = ui.border, bg = bg })
     end
     -- bearded ships neon Diff backgrounds (#2cfc82). render-markdown links H1Bg..H6Bg
     -- to those Diff groups, so both the diffs and the heading bands are retinted here.
@@ -49,9 +39,9 @@ require('bearded').setup {
     -- it at 2.0:1 and matches VS Code's stackFrameHighlight hue. The dap-view panel
     -- takes the float/statusline background so it reads as chrome, not code.
     set('DapStoppedLine', { bg = tint(c.yellow, bg, 0.10) })
-    -- `dim` emits SGR 2, which kitty renders at its `dim_opacity`; that is
-    -- what makes the panel recede behind the code instead of competing with it.
-    set('DapViewNormal', { fg = ui.defaultMain, bg = ui.uibackgroundalt, dim = true })
+    -- A faded foreground makes the panel recede behind the code instead of
+    -- competing with it. Rex draws SGR 2 (`dim`) at full brightness, so the fade is a blend.
+    set('DapViewNormal', { fg = tint(ui.defaultMain, ui.uibackgroundalt, 0.6), bg = ui.uibackgroundalt })
     set('NvimDapViewWatchExpr', { fg = c.blue })
     -- Neo-tree paints itself an opaque #151f27 while the code area is
     -- transparent, so the sidebar read as a second editor rather than as
@@ -75,7 +65,7 @@ require('bearded').setup {
     set('PmenuSel', { fg = ui.uibackgroundalt, bg = ui.primary, bold = true })
     set('Search', { fg = ui.uibackgroundalt, bg = c.orange })
     set('IncSearch', { fg = ui.uibackgroundalt, bg = c.blue, bold = true })
-    -- ui.border is a near-black that vanishes on the dimmed kitty background.
+    -- ui.border is a near-black that vanishes on the transparent background.
     set('WinSeparator', { fg = ui.primaryalt })
     -- With 'foldtext' empty a closed fold keeps its syntax colours; the band
     -- marks it as folded.

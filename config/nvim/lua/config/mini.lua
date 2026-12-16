@@ -83,7 +83,7 @@ vim.keymap.set('n', '\\', function()
   files.open(vim.uv.fs_stat(path) and path or nil, false)
 end, { desc = 'Toggle mini.files', silent = true })
 
--- Scroll only: kitty's cursor_trail already animates the cursor. Scrolls of up
+-- Scroll only: cursor jumps stay instant by choice. Scrolls of up
 -- to 3 lines (one wheel notch at 'mousescroll' ver:3, `j`/`k` against
 -- 'scrolloff') stay instant. Steps are capped at 10 ms, under the 30 ms macOS
 -- key repeat, so a held key never scrolls from a half-finished view (`:h
