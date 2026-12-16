@@ -10,10 +10,9 @@ Repos in `~/Dev` on the Mac:
 - `agent-skills` (public): my skills, linked as `~/.agents/skills`. Tests:
   `./check.sh`, run by CI.
 - `agent-eval` (private): the eval harness for the pi config, frozen.
-- `kitty-workspaces` (public): legacy checkout of my kitty config with the
-  zmx workspace layer (`zws`, `kmain`); not automatically cloned or linked
-  by `install.sh`. Tests:
-  `config/kitty/check.sh`, run by CI.
+- `kitty-workspaces` (public, archived on GitHub): my retired kitty config
+  and zmx workspace layer. kitty and zmx are uninstalled on both machines;
+  don't edit it.
 - `memory` (private): `memory.md`, linked from `~/.pi/agent/memory.md` and
   committed and pushed every 10 minutes by `memory-sync`. Memory never goes
   in dotfiles, which is public.
@@ -52,8 +51,7 @@ Where work goes:
   showing moves to the `labs` repo on GitHub, which has no local clone
   (don't create `~/Dev/labs`); a tool used on both machines
   or weekly gets its own repo. The steps are in the scratchpad README.
-- Public repos (`dotfiles`, `agent-skills`, `kitty-workspaces`,
-  `zmk-config-silakka54`) hold finished work only, under MIT.
+- Public repos (`dotfiles`, `agent-skills`, `zmk-config-silakka54`) hold finished work only, under MIT.
 - `dotfiles` links and installs. A tool of mine lives in its own repo, with
   a README, a licence, one test command and CI.
 - Docs are Markdown, read as a site. A repo with `sites.txt` at its root
@@ -65,4 +63,4 @@ Where work goes:
 - Agent instructions live only at the global level: no `AGENTS.md` or
   `CLAUDE.md` in a repo, except a kit's own guard file.
 - Deletions go through `trash`, never `rm`.
-- Pi sessions in kitty panes are driven with the `kitty-orchestrate` skill.
+- Pi sessions run in Rex sessions and are driven with the `rex` skill.
