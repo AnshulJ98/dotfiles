@@ -1,6 +1,26 @@
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 # Non-interactive ssh (scripts and agents running ssh host CMD) reads only this file.
 [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+
+# Expose default Node and npm globals without sourcing nvm.sh.
+export NVM_DIR="$HOME/.nvm"
+_path_add_default_node() {
+  [[ -r "$NVM_DIR/alias/default" ]] || return 0
+  local default="$(<"$NVM_DIR/alias/default")"
+  [[ -n "$default" ]] || return 0
+  # A partial version such as v26 selects the highest matching install.
+  local -a bins=("$NVM_DIR/versions/node/v${default#v}"*/bin(Nn))
+  if (( $#bins )) && [[ ":$PATH:" != *":${bins[-1]}:"* ]]; then
+    export PATH="${bins[-1]}:$PATH"
+  fi
+}
+
+# Interactive shells set PATH in .zshrc; ssh and Rex may never read it.
+if [[ ! -o interactive ]]; then
+  [[ ":$PATH:" == *":$HOME/bin:"* ]] || export PATH="$HOME/bin:$PATH"
+  _path_add_default_node
+  unfunction _path_add_default_node
+fi
 # Headless soffice (office skills) on the Mac sees only its bundled fonts unless
 # FONTCONFIG_FILE names a config; ours adds Office's fonts (Aptos) to Homebrew's.
 [[ -f /opt/homebrew/etc/fonts/fonts.conf ]] && export FONTCONFIG_FILE="$HOME/.config/fontconfig/fonts.conf"
