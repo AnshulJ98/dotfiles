@@ -12,6 +12,7 @@ config/nvim/       → ~/.config/nvim                      neovim (kickstart-bas
 config/rex/init.lua → ~/.config/rex/init.lua             Rex server bindings
 config/hunk/       → ~/.config/hunk                      diff review TUI
 config/mddog/      → ~/.config/mddog                     Markdown reader (mdd): fonts, full-width images
+config/mddog/bin/mdd-d2 → ~/.local/bin/mdd-d2           D2 diagram preview for mdd
 config/zed/        → ~/.config/zed/*                     Zed: settings, keymap, tasks, debug configs, themes (macOS)
 config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)

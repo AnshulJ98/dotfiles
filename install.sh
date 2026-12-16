@@ -114,6 +114,7 @@ done
 [ "$OS" = Darwin ] && link "$DOT/config/borders" "$HOME/.config/borders"
 link "$DOT/config/yazi" "$HOME/.config/yazi"
 link "$DOT/config/mddog" "$HOME/.config/mddog"
+link "$DOT/config/mddog/bin/mdd-d2" "$HOME/.local/bin/mdd-d2"
 link "$DOT/config/fontconfig" "$HOME/.config/fontconfig"
 # WSL: Office downloads Aptos per Windows user, outside /mnt/c/Windows/Fonts.
 for cf in /mnt/c/Users/*/AppData/Local/Microsoft/FontCache/4/CloudFonts; do

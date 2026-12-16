@@ -66,7 +66,8 @@ local function markdown_path() return (vim.api.nvim_buf_get_name(0):gsub(' %[ren
 local function mdd_preview()
   local block = vim.env.REX_BLOCK
   if not block then return vim.notify('Open nvim inside Rex to use mddog', vim.log.levels.WARN) end
-  local mdd = vim.fn.exepath 'mdd'
+  local mdd = vim.fn.exepath 'mdd-d2'
+  if mdd == '' then mdd = vim.fn.exepath 'mdd' end
   if mdd == '' then return vim.notify('mddog (mdd) is not installed', vim.log.levels.WARN) end
   local file = markdown_path()
   if vim.fn.filereadable(file) == 0 then return vim.notify('Save the Markdown file first', vim.log.levels.WARN) end

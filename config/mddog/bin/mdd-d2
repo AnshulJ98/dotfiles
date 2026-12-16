@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Render D2 fences to a cached copy for mdd. --print renders without opening mdd.
+# The copy does not reload when the source changes. Relative images resolve from
+# the cache, not the source directory, and may break. The style is always dark.
+set -euo pipefail
+
+print_only=0
+if [ "${1:-}" = --print ]; then
+  print_only=1
+  shift
+fi
+if [ "$#" -ne 1 ]; then
+  echo "usage: mdd-d2 [--print] page.md" >&2
+  exit 2
+fi
+src=$1
+if ! command -v d2 >/dev/null 2>&1 || ! grep -Eq '^(```|~~~)d2([[:space:]]|$)' "$src"; then
+  if [ "$print_only" -eq 1 ]; then
+    printf '%s\n' "$src"
+    exit 0
+  fi
+  exec mdd "$src"
+fi
+
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/mdd-d2
+real_src=$(realpath "$src")
+key=$(printf '%s' "$real_src" | cksum)
+out=$cache/${key%% *}
+mkdir -p "$out"
+rm -f "$out"/d*.d2 "$out"/d*.themed "$out"/d*.svg
+awk -v out="$out" '
+  /^(```|~~~)d2([[:space:]]|$)/ { n++; f=out"/d"n".d2"; printf "" > f; inside=1; next }
+  inside && /^(```|~~~)$/ { inside=0; close(f); print "![diagram " n "](d" n ".svg)"; next }
+  inside { print > f; next }
+  { print }' "$src" >"$out/page.md"
+
+# mdd draws SVG with resvg, which ignores the fonts D2 embeds: D2 must measure
+# with a font mdd can draw, and the SVG must name it. On Linux mdd finds installed
+# fonts. On macOS mdd 1.15.1 draws SVG text only in Helvetica, Arial and Menlo
+# (checked with a test SVG; a user font such as Iosevka falls back to Helvetica).
+regular='' bold=''
+if [ "$(uname)" = Darwin ]; then
+  family=Arial dir=/System/Library/Fonts/Supplemental
+  [ ! -f "$dir/Arial.ttf" ] || regular=$dir/Arial.ttf
+  [ ! -f "$dir/Arial Bold.ttf" ] || bold="$dir/Arial Bold.ttf"
+else
+  family='Iosevka Nerd Font' dir=$HOME/.local/share/fonts
+  [ ! -f "$dir/IosevkaNerdFont-Regular.ttf" ] || regular=$dir/IosevkaNerdFont-Regular.ttf
+  [ ! -f "$dir/IosevkaNerdFont-Bold.ttf" ] || bold=$dir/IosevkaNerdFont-Bold.ttf
+fi
+unset D2_FONT_REGULAR D2_FONT_ITALIC D2_FONT_BOLD D2_FONT_SEMIBOLD
+unset D2_FONT_MONO D2_FONT_MONO_ITALIC D2_FONT_MONO_BOLD D2_FONT_MONO_SEMIBOLD
+if [ -n "$regular$bold" ]; then
+  regular=${regular:-$bold}
+  bold=${bold:-$regular}
+  export D2_FONT_REGULAR="$regular" D2_FONT_ITALIC="$regular" D2_FONT_BOLD="$bold" D2_FONT_SEMIBOLD="$bold"
+  export D2_FONT_MONO="$regular" D2_FONT_MONO_ITALIC="$regular" D2_FONT_MONO_BOLD="$bold" D2_FONT_MONO_SEMIBOLD="$bold"
+fi
+
+style=$HOME/.agents/skills/html-docs-microsite/assets/d2-styles/slate-dark
+for f in "$out"/*.d2; do
+  [ -f "$f" ] || continue
+  if [ -f "$style.d2" ]; then
+    {
+      printf '...@"%s"\n' "$style"
+      cat "$f"
+    } >"$f.themed"
+    input=$f.themed
+  else
+    input=$f
+  fi
+  svg=${f%.d2}.svg
+  if error=$(d2 --pad 20 "$input" "$svg" 2>&1 >/dev/null); then
+    :
+  else
+    # With custom fonts D2 prints "info: font ... loaded" lines before the error.
+    printf 'mdd-d2: d2 failed: %s\n%s\n' "$f" "$(printf '%s\n' "$error" | grep -m1 '^err' || true)" >&2
+    rm -f "$svg"
+    continue
+  fi
+  if [ -n "$regular$bold" ]; then
+    FAM="'$family'" perl -0pi -e '
+      s/\@font-face\{font-family:d2-\d+-font-[a-z-]+;src:url\([^)]*\);?\}//g;
+      s/font-family:d2-\d+-font-(?:mono-)?(?:bold|semibold)\b/font-family:$ENV{FAM};font-weight:bold/g;
+      s/font-family:d2-\d+-font-(?:mono-)?italic\b/font-family:$ENV{FAM};font-style:italic/g;
+      s/font-family:d2-\d+-font-(?:mono|regular)\b/font-family:$ENV{FAM}/g;
+    ' "$svg"
+  fi
+done
+if [ "$print_only" -eq 1 ]; then
+  printf '%s\n' "$out/page.md"
+  exit 0
+fi
+exec mdd "$out/page.md"
