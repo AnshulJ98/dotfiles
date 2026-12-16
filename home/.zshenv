@@ -49,9 +49,21 @@ export LG_CONFIG_FILE="$HOME/Library/Application Support/lazygit/config.yml,$HOM
 
 # rexpad: one scale for every viewer, including those in panes Rex starts.
 export REXPAD_SCALE=2
-if [[ -f "$HOME/.local/share/fonts/Inter-Regular.otf" ]]; then
+if [[ -f "$HOME/Library/Fonts/IosevkaNerdFont-Regular.ttf" ]]; then
+  export REXPAD_FONT="$HOME/Library/Fonts/IosevkaNerdFont-Regular.ttf"
+elif [[ -f "$HOME/.local/share/fonts/IosevkaNerdFont-Regular.ttf" ]]; then
+  export REXPAD_FONT="$HOME/.local/share/fonts/IosevkaNerdFont-Regular.ttf"
+elif [[ -f "$HOME/.local/share/fonts/Inter-Regular.otf" ]]; then
   export REXPAD_FONT="$HOME/.local/share/fonts/Inter-Regular.otf"
+else
+  unset REXPAD_FONT
 fi
-if [[ -f "$HOME/.local/share/fonts/Inter-Bold.otf" ]]; then
+if [[ -f "$HOME/Library/Fonts/IosevkaNerdFont-Bold.ttf" ]]; then
+  export REXPAD_FONT_BOLD="$HOME/Library/Fonts/IosevkaNerdFont-Bold.ttf"
+elif [[ -f "$HOME/.local/share/fonts/IosevkaNerdFont-Bold.ttf" ]]; then
+  export REXPAD_FONT_BOLD="$HOME/.local/share/fonts/IosevkaNerdFont-Bold.ttf"
+elif [[ -f "$HOME/.local/share/fonts/Inter-Bold.otf" ]]; then
   export REXPAD_FONT_BOLD="$HOME/.local/share/fonts/Inter-Bold.otf"
+else
+  unset REXPAD_FONT_BOLD
 fi
