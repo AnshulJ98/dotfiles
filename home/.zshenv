@@ -49,3 +49,9 @@ export LG_CONFIG_FILE="$HOME/Library/Application Support/lazygit/config.yml,$HOM
 
 # rexpad: one scale for every viewer, including those in panes Rex starts.
 export REXPAD_SCALE=2
+if [[ -f "$HOME/.local/share/fonts/Inter-Regular.otf" ]]; then
+  export REXPAD_FONT="$HOME/.local/share/fonts/Inter-Regular.otf"
+fi
+if [[ -f "$HOME/.local/share/fonts/Inter-Bold.otf" ]]; then
+  export REXPAD_FONT_BOLD="$HOME/.local/share/fonts/Inter-Bold.otf"
+fi
