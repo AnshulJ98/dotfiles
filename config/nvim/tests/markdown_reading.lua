@@ -16,7 +16,9 @@ assert(vim.fn.maparg(' ms', 'n') == '', '<leader>ms is still mapped')
 -- Fake the external commands, including Rex: no real panes even inside Rex.
 vim.env.REX_BLOCK = 'block:test'
 local exepath = vim.fn.exepath
+local d2_preview = false
 vim.fn.exepath = function(name)
+  if name == 'mdd-d2' then return d2_preview and '/trial bin/mdd-d2' or '' end
   if name == 'mdd' then return '/trial bin/mdd' end
   return exepath(name)
 end
@@ -56,6 +58,10 @@ local function preview_keys(view)
   assert(opened[#opened] == 'http://localhost:51290/one.md', '<leader>mg did not open the URL go-grip printed')
 end
 preview_keys 'source'
+d2_preview = true
+vim.cmd.normal ' md'
+assert(split[7] == '/trial bin/mdd-d2', '<leader>md did not prefer mdd-d2')
+d2_preview = false
 
 vim.cmd.normal ' mr'
 local rendered = vim.api.nvim_get_current_buf()
