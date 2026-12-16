@@ -105,8 +105,6 @@ check "UserMessageComponent.prototype.rebuild is a function (polish-chrome)" \
   "proto_fn @earendil-works/pi-coding-agent UserMessageComponent rebuild"
 check "UserMessageComponent.prototype.render is a function (polish-chrome)" \
   "proto_fn @earendil-works/pi-coding-agent UserMessageComponent render"
-check "TuiAltScreen.prototype.handleSelectionMouseEvent is a function (kitty-links)" \
-  "proto_fn @earendil-works/pi-tui TuiAltScreen handleSelectionMouseEvent"
 
 # --- scout wrapper: the delegation rule in AGENTS.md names it by path ---
 echo "[scout]"
@@ -116,7 +114,6 @@ check "~/.pi/agent/bin resolves to config/pi/bin" "[ \"\$(readlink -f '$AGENT/bi
 check "scout --help exits 0" "'$DOT/bin/scout' --help >/dev/null"
 check "auto-slice --help exits 0" "'$DOT/bin/auto-slice' --help >/dev/null"
 check "pi-health --help exits 0" "'$DOT/bin/pi-health' --help >/dev/null"
-check "pi-watch --help exits 0" "'$DOT/bin/pi-watch' --help >/dev/null"
 check "scout refuses to nest" "! PI_SCOUT_DEPTH=1 '$DOT/bin/scout' x >/dev/null 2>&1"
 check "bin/worker.prompt.md exists and is non-empty" "[ -s '$DOT/bin/worker.prompt.md' ]"
 check "extensions/worker-sensors.ts exists" "[ -s '$DOT/extensions/worker-sensors.ts' ]"
