@@ -119,6 +119,8 @@ brew "luarocks"
 brew "node"
 # Fast, flexible, config-based cli for linting Markdown/CommonMark files
 brew "markdownlint-cli2"
+# Read Markdown in your terminal like it's on GitHub or Obsidian
+brew "mddog"
 # Media player based on MPlayer and mplayer2
 brew "mpv"
 # Ncurses-based client for the Music Player Daemon

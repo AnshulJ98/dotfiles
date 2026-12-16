@@ -11,6 +11,7 @@ home/              → ~/                                  shell rcs, .gitconfig
 config/nvim/       → ~/.config/nvim                      neovim (kickstart-based, lazy-lock committed)
 config/rex/init.lua → ~/.config/rex/init.lua             Rex server bindings
 config/hunk/       → ~/.config/hunk                      diff review TUI
+config/mddog/      → ~/.config/mddog                     Markdown reader (mdd): fonts, full-width images
 config/zed/        → ~/.config/zed/*                     Zed: settings, keymap, tasks, debug configs, themes (macOS)
 config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)
@@ -111,7 +112,7 @@ git diff && git add -p && git commit && git push
   npm/go/uv globals included. Regenerate with
   `brew bundle dump --file=Brewfile --force --no-vscode` after installing
   or removing tools. Review the dump before keeping it: kitty and zmx are
-  retired and uninstalled; don't reintroduce them or local trial tools such as mddog.
+  retired and uninstalled; don't reintroduce them.
 
 ## License
 
