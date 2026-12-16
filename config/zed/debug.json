@@ -1,6 +1,18 @@
 [
   {
     "adapter": "JavaScript",
+    "label": "npm run start (attach every node process)",
+    "type": "pwa-node",
+    "request": "launch",
+    "runtimeExecutable": "npm",
+    "runtimeArgs": ["run", "start"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "autoAttachChildProcesses": true,
+    "sourceMaps": true,
+    "skipFiles": ["<node_internals>/**"]
+  },
+  {
+    "adapter": "JavaScript",
     "label": "ts launch file",
     "type": "node",
     "request": "launch",
@@ -15,6 +27,60 @@
     "request": "attach",
     "address": "127.0.0.1",
     "port": 9229
+  },
+  {
+    "adapter": "JavaScript",
+    "label": "pi attach 9229",
+    "type": "pwa-node",
+    "request": "attach",
+    "address": "127.0.0.1",
+    "port": 9229,
+    "autoAttachChildProcesses": false,
+    "sourceMaps": true,
+    "resolveSourceMapLocations": ["**"],
+    "skipFiles": ["<node_internals>/**"]
+  },
+  {
+    "adapter": "JavaScript",
+    "label": "pi attach 9229 (installed JS)",
+    "type": "pwa-node",
+    "request": "attach",
+    "address": "127.0.0.1",
+    "port": 9229,
+    "autoAttachChildProcesses": false,
+    "sourceMaps": false,
+    "skipFiles": ["<node_internals>/**"]
+  },
+  {
+    "adapter": "JavaScript",
+    "label": "ts launch dist/index.js",
+    "type": "pwa-node",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/dist/index.js",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "runtimeArgs": ["--enable-source-maps"],
+    "sourceMaps": true,
+    "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+  },
+  {
+    "adapter": "JavaScript",
+    "label": "NestJS: start local project",
+    "type": "pwa-node",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/node_modules/@nestjs/cli/bin/nest.js",
+    "args": ["start", "--debug"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "autoAttachChildProcesses": true,
+    "sourceMaps": true,
+    "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+    "console": "integratedTerminal"
+  },
+  {
+    "adapter": "Delve",
+    "label": "Go: debug current package",
+    "request": "launch",
+    "mode": "debug",
+    "program": "$ZED_DIRNAME"
   },
   {
     "adapter": "Debugpy",

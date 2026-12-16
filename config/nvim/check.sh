@@ -18,5 +18,12 @@ state=$(mktemp -d)
 XDG_STATE_HOME=$state nvim --headless -u NONE -l config/nvim/tests/markdown_blank.lua
 rm -rf "$state"
 nvim --headless -u NONE -l config/nvim/tests/syntax.lua
+nvim --headless -u NONE -l config/nvim/tests/vscode.lua
+# Zed runs on the Mac, including for SSH projects.
+if [ "$(uname -s)" = Darwin ]; then
+  node --test config/zed/keymap.test.mjs
+  nvim --headless -i NONE -n -l config/zed/leader-check.lua
+  python3 config/zed/gen_zed_themes.py --check
+fi
 # bin/nvfmt, against the installed config.
 node --test config/nvim/tests/nvfmt.test.ts

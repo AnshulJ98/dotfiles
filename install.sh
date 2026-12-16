@@ -284,6 +284,8 @@ fi
     [ -e "$DOT/vscode-insiders/$item" ] && link "$DOT/vscode-insiders/$item" "$user_dir/$item"
   done
 done
+# Stable VS Code loads the Void Ink theme as a local extension (publisher.name-version).
+[ "$OS" = Darwin ] && link "$DOT/config/themes/void-ink" "$HOME/.vscode/extensions/dotfiles.void-ink-1.0.0"
 
 # 7. Post-install: bootstrap nvim plugins + mason tools ----------------------
 if command -v nvim >/dev/null 2>&1; then
