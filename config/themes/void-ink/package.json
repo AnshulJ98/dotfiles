@@ -1,0 +1,23 @@
+{
+  "name": "void-ink",
+  "displayName": "Void Ink",
+  "publisher": "dotfiles",
+  "version": "1.0.0",
+  "description": "Void Ink colour theme, the same palette as kitty.conf and vicinae.toml in this directory.",
+  "license": "GPL-3.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Void Ink",
+        "uiTheme": "vs-dark",
+        "path": "./vscode-color-theme.json"
+      }
+    ]
+  }
+}

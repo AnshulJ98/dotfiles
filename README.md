@@ -18,7 +18,8 @@ config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)
 config/pi/         → ~/.pi/agent/*                       pi coding agent (see below)
 ../agent-skills/   → ~/.agents/skills                    my skills, their own repo (install.sh clones it)
-vscode-insiders/   → ~/Library/.../Code*/User            settings, keybindings, snippets, custom CSS
+vscode-insiders/   → ~/Library/.../Code*/User            settings, keybindings, snippets (shared with stable VS Code)
+config/themes/void-ink/ → ~/.vscode/extensions/dotfiles.void-ink-1.0.0  Void Ink VS Code theme (macOS)
 Brewfile           full machine manifest for `brew bundle`
 install.sh         idempotent bootstrap
 githooks/          pre-commit: verifies generated AGENTS files match fragments
@@ -47,6 +48,7 @@ Manual steps afterwards:
 | GitHub auth | `gh auth login` |
 | SSH key | `ssh-keygen -t ed25519 -C "joshianshul98@gmail.com"` |
 | Rex (optional) | Follow the setup below. |
+| VS Code on macOS (optional) | `code --install-extension asvetliakov.vscode-neovim --install-extension vspacecode.whichkey --install-extension esbenp.prettier-vscode` |
 
 **Rex setup (optional):**
 
@@ -63,6 +65,15 @@ Manual steps afterwards:
   File > Add Remote Host to add winpc via SSH. Optionally enable
   Developer > Experimental Features > Advanced appearance for
   blur/transparency.
+
+**Zed (macOS):** In Vim normal mode, `Space ?` opens the commented bindings.
+`Ctrl+Cmd+O` opens Remote Projects; pick `winpc` to work over SSH.
+For Pi, use `pi attach 9229 (installed JS)` if a mapped source opens blank.
+
+On the Mac, `config/nvim/check.sh` checks the normal-mode Space keys (global,
+Markdown and gitsigns) against `config/zed/leader-check.lua` and checks the
+generated themes. Review new keys by hand; Zed actions are not nvim plugins.
+Regenerate the themes with `python3 config/zed/gen_zed_themes.py`.
 
 **File-open defaults:** On a new Mac, inspect current file handlers, propose
 differences, and ask before applying them. Keep Neovim where configured

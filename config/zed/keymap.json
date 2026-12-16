@@ -53,10 +53,15 @@
       // Pickers (picker.lua)
       "space s f": "file_finder::Toggle",
       "space s .": "file_finder::Toggle",
-      "space s g": "pane::DeploySearch",
-      "space s w": "pane::DeploySearch",
+      "space s g": ["pane::DeploySearch", { "whole_word": false }],
+      "space s w": [
+        "pane::DeploySearch",
+        { "whole_word": true, "regex": false }
+      ],
       "space s shift-r": ["pane::DeploySearch", { "replace_enabled": true }],
       "space s k": "zed::OpenKeymap",
+      // The full, commented list, without waiting for a chord.
+      "space ?": "zed::OpenKeymapFile",
       "space s s": "command_palette::Toggle",
       "space s c": "command_palette::Toggle",
       "space s d": "diagnostics::Deploy",
@@ -84,6 +89,9 @@
       "space w q": "pane::CloseAllItems",
       "space w o": "workspace::CloseInactiveTabsAndPanes",
       "space w z": "workspace::ToggleZoom",
+      "space t c": "workspace::ToggleCenteredLayout",
+      "space t z": "workspace::ToggleAllDocks",
+      "space t i": "editor::ToggleIndentGuides",
 
       // LSP: gr* (rename, refs, impl, type def, code action), gd, K are Zed vim defaults.
       "g r shift-d": "editor::GoToDeclaration",
@@ -97,6 +105,8 @@
       // Diagnostics: ]d [d are defaults.
       "space q": "diagnostics::Deploy",
       "space t d": "editor::ToggleDiagnostics",
+      // Zed toggles all lines/off, without nvim's current-line step.
+      "space t v": "editor::ToggleInlineDiagnostics",
 
       // Git (gitsigns.lua): ]c [c are defaults.
       "space h s": "git::ToggleStaged",
@@ -106,9 +116,14 @@
       "space h p": "editor::ToggleSelectedDiffHunks",
       "space h i": "editor::ToggleSelectedDiffHunks",
       "space h b": "editor::BlameHover",
-      "space h d": "git::Diff",
-      "space h shift-d": "git::Blame",
+      "space h shift-b": "git::Blame",
+      "space h d": "git::OpenFileDiff",
+      // DiffHead is project-wide. Zed has no hunk quickfix list.
+      "space h shift-d": "git::DiffHead",
+      "space h q": "editor::ExpandAllDiffHunks",
+      "space h shift-q": "git::Diff",
       "space t b": "editor::ToggleGitBlameInline",
+      "space t g": "editor::ToggleAllDiffHunks",
 
       // mini.jump2d
       "space j": "vim::HelixJumpToWord",
@@ -121,20 +136,31 @@
 
       // Debug (dap/setup.lua)
       "space b": "editor::ToggleBreakpoint",
-      "space shift-b": "editor::EditLogBreakpoint",
+      // F9 is built in. For a condition (nvim Space B), right-click the gutter breakpoint.
       "space d shift-l": "editor::EditLogBreakpoint",
       "space d t": "debugger::Stop",
       "space d r": "debugger::Restart",
       "space d c": "debugger::RunToCursor",
       "space d l": "debugger::Rerun",
       "space d p": "debugger::Pause",
-      "space d shift-p": "debug_panel::ToggleFocus"
+      "space d shift-p": "debugger::FocusConsole",
+      "space d v": "editor::ToggleInlineValues",
+      "space d f": "debugger::FocusVariables",
+      "space d k": "debugger::FocusFrames"
     }
+  },
+  // mini.ai: b selects the enclosing bracket pair, not just parentheses.
+  // q already defaults to MiniQuotes. Keep ( and ) for parentheses.
+  {
+    "context": "vim_operator == a || vim_operator == i",
+    "bindings": { "b": "vim::MiniBrackets" }
   },
   // mini.surround: sa{motion}{char}, sd{char}, sr{old}{new}.
   {
     "context": "vim_mode == normal && !menu",
     "bindings": {
+      // mini.surround reserves s; cl still substitutes a character.
+      "s": null,
       "s a": "vim::PushAddSurrounds",
       "s d": "vim::PushDeleteSurrounds",
       "s r": "vim::PushChangeSurrounds"
@@ -143,10 +169,17 @@
   {
     "context": "vim_mode == visual && !menu",
     "bindings": {
+      "s": null,
       "s a": "vim::PushAddSurrounds",
       // keep the selection after indenting (keymaps.lua)
       ">": ["workspace::SendKeystrokes", "> g v"],
       "<": ["workspace::SendKeystrokes", "< g v"]
+    }
+  },
+  {
+    "context": "(Workspace && debugger_stopped) > (vim_mode == visual && !menu)",
+    "bindings": {
+      "space d e": "debugger::EvaluateSelectedText"
     }
   },
   // blink.cmp default preset: <C-y> accepts.

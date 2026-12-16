@@ -35,4 +35,16 @@ require('conform').setup {
   },
 }
 
-vim.keymap.set({ 'n', 'v' }, '<leader>f', function() require('conform').format { async = true } end, { desc = '[F]ormat buffer' })
+-- A formatter can turn tabs into spaces (prettierd on a tab-indented file), so
+-- guess-indent's guess from load time is redone after formatting; the indent
+-- guides space themselves by 'shiftwidth'. ConformFormatPost is too early: it
+-- fires before conform applies the edits.
+local function reguess(buf) require('guess-indent').set_from_buffer(buf, true, true) end
+vim.api.nvim_create_autocmd('BufWritePost', { callback = function(event) reguess(event.buf) end })
+
+vim.keymap.set({ 'n', 'v' }, '<leader>f', function()
+  local buf = vim.api.nvim_get_current_buf()
+  require('conform').format({ async = true }, function(err)
+    if not err then reguess(buf) end
+  end)
+end, { desc = '[F]ormat buffer' })

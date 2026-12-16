@@ -1,15 +1,5 @@
 [
   {
-    "key": "cmd+b",
-    "command": "runCommands",
-    "args": {
-      "commands": [
-        "workbench.action.toggleActivityBarVisibility",
-        "workbench.action.toggleSidebarVisibility"
-      ]
-    }
-  },
-  {
     "key": "shift+cmd+enter",
     "command": "runCommands",
     "args": {
@@ -35,5 +25,25 @@
     "key": "f3",
     "command": "workbench.action.debug.stepOut",
     "when": "debugState == 'stopped'"
+  },
+  {
+    "key": "ctrl+h",
+    "command": "workbench.action.focusLeftGroup",
+    "when": "editorTextFocus && neovim.mode == normal"
+  },
+  {
+    "key": "ctrl+j",
+    "command": "workbench.action.focusBelowGroup",
+    "when": "editorTextFocus && neovim.mode == normal"
+  },
+  {
+    "key": "ctrl+k",
+    "command": "workbench.action.focusAboveGroup",
+    "when": "editorTextFocus && neovim.mode == normal"
+  },
+  {
+    "key": "ctrl+l",
+    "command": "workbench.action.focusRightGroup",
+    "when": "editorTextFocus && neovim.mode == normal"
   }
 ]
