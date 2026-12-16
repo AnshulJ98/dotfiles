@@ -1,0 +1,4 @@
+# The GitHub themes with Iosevka Nerd Font (Inter as body fallback).
+theme = "light:light.css,dark:dark.css"
+# Images and tables use the whole pane (default caps them at 100 cells); pair with rex zoom.
+max_width = 10000

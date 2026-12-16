@@ -66,6 +66,15 @@ if ! "$BIN/fzf" --version 2>/dev/null | grep -q "^$FZF_VERSION "; then
 fi
 ok "fzf $("$BIN/fzf" --version)"
 
+# mddog (mdd) has no apt package; the Mac gets it from the Brewfile.
+MDDOG_VERSION=1.15.1
+if ! "$BIN/mdd" --version 2>/dev/null | grep -q "$MDDOG_VERSION"; then
+  log "mddog $MDDOG_VERSION..."
+  case $(uname -m) in aarch64 | arm64) mdd_arch=arm64 ;; *) mdd_arch=x86_64 ;; esac
+  curl -fsSL "https://github.com/qu8n/mddog/releases/download/v$MDDOG_VERSION/mdd-linux-$mdd_arch.tar.gz" | tar -xz -C "$BIN" mdd
+fi
+ok "mddog $("$BIN/mdd" --version)"
+
 export NVM_DIR="$HOME/.nvm"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
   log "nvm..."
