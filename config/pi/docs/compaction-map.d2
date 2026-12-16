@@ -1,0 +1,21 @@
+direction: right
+pi: pi core {
+  native: native auto-compaction\nwindow - 40k reserve\n(settings.json)
+  compact: compact()
+}
+bh: pi-blackhole 0.5.18 {
+  trigger: trigger\nturn_end / agent_end\n>= 210k
+  hook: session_before_compact\nsummary + memory
+  mem: memory workers\nobserver / reflector / dropper\n(Haiku 5.5)
+  recall: recall tool
+}
+ours: config/pi/extensions {
+  pr: prime-reminder.ts\nreminder + resume after /compact
+  cb: context-bar.ts\nfooter used / 210k
+}
+cfg: pi-blackhole-config.json\ncompactAfterTokens 210000
+cfg -> bh.trigger: reads
+cfg -> ours.cb: reads at session_start
+bh.trigger -> pi.compact: inline, no abort
+pi.compact -> bh.hook
+pi.compact -> ours.pr: session_compact

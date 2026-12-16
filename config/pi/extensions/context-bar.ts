@@ -4,10 +4,10 @@
  *
  * Based on pi-context-bar 0.1.0 (github.com/Pringled/pi-extensions, MIT,
  * Copyright (c) Thomas van Dongen). Changes from upstream:
- * - The bar fills against compact-cap's live threshold, not the model window: with
- *   a 1M window the upstream bar sits at 0 cells until ~60k and compaction fires
- *   at 21%. compact-cap.ts publishes it through lib/compact-cap-state.ts;
- *   0 (off) or missing falls back to the model window.
+ * - The bar fills against pi-blackhole's compaction trigger (compactAfterTokens in
+ *   its config), not the model window: with a 1M window the upstream bar sits at
+ *   0 cells until ~60k and compaction fires at 21%. Missing or unreadable config
+ *   falls back to the model window.
  * - The cwd folder name precedes the branch.
  * - cwd and branch sit flush left, the rest flush right with the cost last.
  * - Too narrow for one line (a half split), it wraps to two like pi's own footer
@@ -21,8 +21,34 @@
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { basename } from "node:path";
-import { capThreshold } from "../lib/compact-cap-state.ts";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+
+/** pi-blackhole's compaction trigger in tokens, or 0 when its config is missing, unreadable or unset. */
+export function blackholeThreshold(
+  agentDir: string = process.env.PI_CODING_AGENT_DIR?.trim() ||
+    join(homedir(), ".pi", "agent"),
+): number {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(
+      readFileSync(
+        join(agentDir, "pi-blackhole", "pi-blackhole-config.json"),
+        "utf8",
+      ),
+    );
+  } catch {
+    return 0; // no usable config: the bar measures against the model window
+  }
+  const value =
+    typeof raw === "object" && raw !== null
+      ? (raw as Record<string, unknown>).compactAfterTokens
+      : undefined;
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : 0;
+}
 
 const BAR_WIDTH = 10;
 const MIN_BAR_WIDTH = 4;
@@ -39,6 +65,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("thinking_level_select", async () => redraw());
 
   pi.on("session_start", async (_event, ctx) => {
+    const cap = blackholeThreshold();
     ctx.ui.setFooter((tui, theme, footerData) => {
       redraw = () => tui.requestRender();
       const unsub = footerData.onBranchChange(() => tui.requestRender());
@@ -60,7 +87,6 @@ export default function (pi: ExtensionAPI) {
           const used = contextUsage?.tokens ?? 0;
           const contextWindow =
             contextUsage?.contextWindow ?? ctx.model?.contextWindow ?? 0;
-          const cap = capThreshold();
           const limit =
             cap > 0 && contextWindow > 0
               ? Math.min(contextWindow, cap)
@@ -97,7 +123,7 @@ export default function (pi: ExtensionAPI) {
               "muted",
               `${ctx.model?.provider ?? "?"}/${ctx.model?.id ?? "none"}`,
             ) + thinking;
-          // The model's full window in brackets when compact-cap holds the session below it
+          // The model's full window in brackets when blackhole compacts below it
           const windowNote =
             contextWindow > limit
               ? theme.fg("dim", ` (${fmtTokens(contextWindow)})`)

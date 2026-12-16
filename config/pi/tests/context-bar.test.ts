@@ -2,7 +2,9 @@
 // extensions/context-bar.ts imports pi packages at runtime; they resolve from the installed pi release.
 import "./hermetic.ts";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { register } from "node:module";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -17,7 +19,18 @@ register(
 		}`)}`,
 );
 
-const { default: contextBar } = await import("../extensions/context-bar.ts");
+const { default: contextBar, blackholeThreshold } =
+  await import("../extensions/context-bar.ts");
+
+/** An agent dir whose pi-blackhole config holds `text`, or none when `text` is undefined. */
+function agentDir(text?: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "agent-"));
+  if (text !== undefined) {
+    mkdirSync(join(dir, "pi-blackhole"));
+    writeFileSync(join(dir, "pi-blackhole", "pi-blackhole-config.json"), text);
+  }
+  return dir;
+}
 const { visibleWidth } = await import("@earendil-works/pi-tui");
 
 type Handler = (event: unknown, ctx: unknown) => unknown;
@@ -31,9 +44,9 @@ async function footer(paint: Paint = (_color, text) => text): Promise<Footer> {
     on: (event: string, handler: Handler) => (handlers[event] = handler),
     getThinkingLevel: () => "low",
   } as never);
-  (globalThis as Record<symbol, unknown>)[
-    Symbol.for("pi.compact-cap.threshold")
-  ] = 150_000;
+  process.env.PI_CODING_AGENT_DIR = agentDir(
+    JSON.stringify({ compactAfterTokens: 150_000 }),
+  );
   const usage = {
     input: 100,
     cacheRead: 13_000,
@@ -116,3 +129,16 @@ test("only the cache rate, the context meter and the thinking level are coloured
   );
   assert.match(line, /<muted:\$0\.024>$/);
 });
+
+for (const [name, text, want] of [
+  ["the trigger from the config", '{"compactAfterTokens": 210000}', 210_000],
+  ["no config file", undefined, 0],
+  ["invalid JSON", "{", 0],
+  ["no compactAfterTokens", '{"compaction": "auto"}', 0],
+  ["zero", '{"compactAfterTokens": 0}', 0],
+  ["a string", '{"compactAfterTokens": "210000"}', 0],
+] as const) {
+  test(`blackholeThreshold: ${name}`, () => {
+    assert.equal(blackholeThreshold(agentDir(text)), want);
+  });
+}
