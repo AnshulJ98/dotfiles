@@ -54,6 +54,37 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(result.stdout, "ready\n")
         self.assertEqual(result.stderr, "")
 
+    def test_rexpad_fonts_are_set_only_when_installed(self):
+        for regular, bold in (
+            (False, False),
+            (True, False),
+            (False, True),
+            (True, True),
+        ):
+            with (
+                self.subTest(regular=regular, bold=bold),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                fonts = Path(directory) / ".local/share/fonts"
+                fonts.mkdir(parents=True)
+                if regular:
+                    (fonts / "Inter-Regular.otf").touch()
+                if bold:
+                    (fonts / "Inter-Bold.otf").touch()
+                result = self.run_zsh(
+                    f'set -e; source "{HOME / ".zshenv"}"; '
+                    'print -r -- "${REXPAD_FONT:-unset}|${REXPAD_FONT_BOLD:-unset}"',
+                    directory,
+                )
+                expected_regular = (
+                    str(fonts / "Inter-Regular.otf") if regular else "unset"
+                )
+                expected_bold = str(fonts / "Inter-Bold.otf") if bold else "unset"
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    result.stdout.strip(), f"{expected_regular}|{expected_bold}"
+                )
+
     def test_missing_homebrew_does_not_print_a_login_error(self):
         with tempfile.TemporaryDirectory() as directory:
             # The executable path is an OS boundary; simulate a machine without it.
