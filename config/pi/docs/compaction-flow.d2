@@ -1,0 +1,20 @@
+shape: sequence-diagram
+agent: Agent run
+pi: pi core
+bh: pi-blackhole
+pr: prime-reminder
+cb: context-bar
+
+agent -> bh: turn_end
+bh -> bh: tokens since last compaction >= 210k?
+bh -> pi: compactInlineAtTurnBoundary\n(abort + disconnect suppressed)
+pi -> bh: session_before_compact
+bh -> pi: own cut + summary + memory projection
+pi -> pi: write compaction entry
+pi -> pr: session_compact (reason "manual", hardcoded)
+pr -> pr: arm reminder; RESUME timer 1.5 s
+pr -> pr: timer: not idle, run still open: no RESUME
+bh -> agent: run continues on compacted context
+agent -> cb: footer re-renders (used / 210k)
+agent -> pr: next prompt: before_agent_start
+pr -> agent: inject post-compaction reminder
