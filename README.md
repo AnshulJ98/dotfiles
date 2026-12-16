@@ -111,8 +111,7 @@ git diff && git add -p && git commit && git push
   npm/go/uv globals included. Regenerate with
   `brew bundle dump --file=Brewfile --force --no-vscode` after installing
   or removing tools. Review the dump before keeping it: kitty and zmx are
-  still installed on this Mac but intentionally excluded from the Brewfile;
-  don't reintroduce them or local trial tools such as mddog.
+  retired and uninstalled; don't reintroduce them or local trial tools such as mddog.
 
 ## License
 
