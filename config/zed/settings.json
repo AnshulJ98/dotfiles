@@ -70,6 +70,7 @@
     "open_markdown_files_in_preview": true
   },
   "auto_install_extensions": {
+    "codebook": true,
     "d2": true,
     "dockerfile": true,
     "github-actions": true,
@@ -346,10 +347,56 @@
         "source.organizeImports.ruff": true
       }
     },
+    // The rest format as nvim's conform does (config/nvim/lua/config/format.lua).
     "YAML": {
       "formatter": {
-        "language_server": {
-          "name": "yaml-language-server"
+        "external": {
+          "command": "/bin/sh",
+          "arguments": [
+            "-c",
+            "exec \"${HOME}/.local/share/nvim/mason/bin/prettierd\" \"$1\"",
+            "prettierd",
+            "{buffer_path}"
+          ]
+        }
+      }
+    },
+    "HTML": {
+      "formatter": {
+        "external": {
+          "command": "/bin/sh",
+          "arguments": [
+            "-c",
+            "exec \"${HOME}/.local/share/nvim/mason/bin/prettierd\" \"$1\"",
+            "prettierd",
+            "{buffer_path}"
+          ]
+        }
+      }
+    },
+    "CSS": {
+      "formatter": {
+        "external": {
+          "command": "/bin/sh",
+          "arguments": [
+            "-c",
+            "exec \"${HOME}/.local/share/nvim/mason/bin/prettierd\" \"$1\"",
+            "prettierd",
+            "{buffer_path}"
+          ]
+        }
+      }
+    },
+    "Lua": {
+      "formatter": {
+        "external": {
+          "command": "/bin/sh",
+          "arguments": [
+            "-c",
+            "exec \"${HOME}/.local/share/nvim/mason/bin/stylua\" --search-parent-directories --stdin-filepath \"$1\" -",
+            "stylua",
+            "{buffer_path}"
+          ]
         }
       }
     },
@@ -374,10 +421,32 @@
       "language_servers": ["!package-version-server", "..."]
     },
     "TOML": {
-      "language_servers": ["!package-version-server", "..."]
+      "language_servers": ["!package-version-server", "..."],
+      "formatter": {
+        "external": {
+          "command": "/bin/sh",
+          "arguments": [
+            "-c",
+            "exec \"${HOME}/.local/share/nvim/mason/bin/taplo\" format --stdin-filepath \"$1\" -",
+            "taplo",
+            "{buffer_path}"
+          ]
+        }
+      }
     },
     "Shell Script": {
-      "tab_size": 2
+      "tab_size": 2,
+      "formatter": {
+        "external": {
+          "command": "/bin/sh",
+          "arguments": [
+            "-c",
+            "exec \"${HOME}/.local/share/nvim/mason/bin/shfmt\" -i 2 -filename \"$1\"",
+            "shfmt",
+            "{buffer_path}"
+          ]
+        }
+      }
     }
   },
   // Servers nvim's Mason installs run from there (same versions in both editors);
@@ -591,6 +660,33 @@
     "markdown-oxide": {
       "binary": {
         "path": "~/.local/share/nvim/mason/bin/markdown-oxide",
+        "ignore_system_version": true
+      }
+    },
+    "lua-language-server": {
+      "binary": {
+        "path": "~/.local/share/nvim/mason/bin/lua-language-server",
+        "ignore_system_version": true
+      }
+    },
+    "bash-language-server": {
+      "binary": {
+        "path": "~/.local/share/nvim/mason/bin/bash-language-server",
+        "arguments": ["start"],
+        "ignore_system_version": true
+      }
+    },
+    "taplo": {
+      "binary": {
+        "path": "~/.local/share/nvim/mason/bin/taplo",
+        "arguments": ["lsp", "stdio"],
+        "ignore_system_version": true
+      }
+    },
+    "codebook": {
+      "binary": {
+        "path": "~/.local/share/nvim/mason/bin/codebook-lsp",
+        "arguments": ["serve"],
         "ignore_system_version": true
       }
     }
