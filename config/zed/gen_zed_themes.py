@@ -77,6 +77,17 @@ SYNTAX = {
     "function.builtin": ["@function.builtin"],
     "function.method": ["@function.method", "@function"],
     "keyword": ["@keyword"],
+    # Zed's grammars split keywords three ways (javascript/highlights.scm):
+    # const/let/function/class, export/import/from, and control flow with await.
+    # nvim colours const/let as @keyword and if/return/await by their own groups.
+    "keyword.declaration": ["@keyword"],
+    "keyword.import": ["@keyword.import", "@keyword"],
+    "keyword.control": [
+        "@keyword.conditional",
+        "@keyword.return",
+        "@keyword.repeat",
+        "@keyword",
+    ],
     "label": ["@label"],
     "link_text": ["@markup.link.label", "@markup.link"],
     "link_uri": ["@markup.link.url", "@markup.link"],
@@ -250,7 +261,11 @@ def build(name: str) -> dict | None:
         "editor.document_highlight.write_background": hl(
             "LspReferenceWrite", "bg", sel_bg
         ),
-        "editor.document_highlight.bracket_background": hl("MatchParen", "bg", sel_bg),
+        # nvim marks the pair under the cursor with MatchParen's bold foreground;
+        # Zed can only tint the background, so it takes that foreground, translucent.
+        "editor.document_highlight.bracket_background": (
+            hl("MatchParen", default=sel_bg) + "59"
+        ),
         "link_text.hover": text["links"]["default"],
         "conflict": changed,
         "created": added,
@@ -289,12 +304,9 @@ def build(name: str) -> dict | None:
             {"cursor": acc[a], "background": acc[a], "selection": acc[a] + "3d"}
             for a in ("blue", "magenta", "green", "red", "cyan")
         ],
-        # rainbow brackets, same order as the indent-scope colours nvim uses
-        "accents": [
-            hl(f"@ibl.scope.char.{i}")
-            for i in range(1, 7)
-            if hl(f"@ibl.scope.char.{i}")
-        ]
+        # colorize_brackets cycles these by depth, as rainbow-delimiters cycles
+        # BracketPair1..6 in nvim (config/nvim/lua/config/rainbow.lua).
+        "accents": [hl(f"BracketPair{i}") for i in range(1, 7) if hl(f"BracketPair{i}")]
         or [acc[a] for a in ("yellow", "magenta", "blue", "cyan", "green", "red")],
         "syntax": syntax,
     }

@@ -35,6 +35,7 @@
     "request": "attach",
     "address": "127.0.0.1",
     "port": 9229,
+    "cwd": "/Users/anshulj/.pi/agent/install",
     "autoAttachChildProcesses": false,
     "sourceMaps": true,
     "resolveSourceMapLocations": ["**"],
@@ -47,6 +48,7 @@
     "request": "attach",
     "address": "127.0.0.1",
     "port": 9229,
+    "cwd": "/Users/anshulj/.pi/agent/install",
     "autoAttachChildProcesses": false,
     "sourceMaps": false,
     "skipFiles": ["<node_internals>/**"]
