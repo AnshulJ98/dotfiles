@@ -1,4 +1,6 @@
 {
+  // Turns off every AI feature: agent panel, threads sidebar, inline assist, edit predictions.
+  "disable_ai": true,
   "tab_size": 4,
   "edit_predictions": {
     "button": false
