@@ -115,7 +115,7 @@ function isEditBox(value: unknown): value is EditBox {
   );
 }
 
-export default function (pi: ExtensionAPI): void {
+export default function splitDiff(pi: ExtensionAPI): void {
   const split: RenderSplit = renderSplitDiff;
 
   pi.registerToolRenderer((toolName, next) => {

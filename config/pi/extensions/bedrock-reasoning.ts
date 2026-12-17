@@ -50,7 +50,7 @@ function withoutReasoningText(messages: unknown): unknown[] | undefined {
   return changed ? next : undefined;
 }
 
-export default function (pi: ExtensionAPI): void {
+export default function bedrockReasoning(pi: ExtensionAPI): void {
   pi.on("before_provider_request", (event, ctx) => {
     if (ctx.model?.provider !== "amazon-bedrock") return undefined;
     const p = event.payload;

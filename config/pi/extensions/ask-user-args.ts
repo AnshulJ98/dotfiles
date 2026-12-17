@@ -47,7 +47,7 @@ export function normalizeAskArgs(input: Record<string, unknown>): void {
   input.questions = entries;
 }
 
-export default function (pi: ExtensionAPI): void {
+export default function askUserArgs(pi: ExtensionAPI): void {
   pi.on("tool_call", async (event) => {
     if (event.toolName === "ask_user")
       normalizeAskArgs(event.input as Record<string, unknown>);

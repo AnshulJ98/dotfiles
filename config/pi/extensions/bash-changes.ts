@@ -74,7 +74,7 @@ function watchdogLine(content: unknown): string | undefined {
   return undefined;
 }
 
-export default function (pi: ExtensionAPI) {
+export default function bashChanges(pi: ExtensionAPI) {
   const started = new Map<string, Started>();
   const path = logPath();
   const role = roleOf(process.env);

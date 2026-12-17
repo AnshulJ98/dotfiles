@@ -189,6 +189,15 @@
           "constructor": {
             "color": "#d2a6ff"
           },
+          "diff.delta": {
+            "color": "#8cf8f7"
+          },
+          "diff.minus": {
+            "color": "#ffc0b9"
+          },
+          "diff.plus": {
+            "color": "#b3f6c0"
+          },
           "embedded": {
             "color": "#d7d3ca"
           },
@@ -237,6 +246,10 @@
           "link_uri": {
             "color": "#59c2ff"
           },
+          "markup.heading": {
+            "color": "#ffb454",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#95e6cb"
           },
@@ -245,6 +258,9 @@
           },
           "operator": {
             "color": "#ffb454"
+          },
+          "parameter": {
+            "color": "#f29668"
           },
           "preproc": {
             "color": "#95e6cb"
@@ -265,6 +281,15 @@
             "color": "#59c2ff"
           },
           "punctuation.special": {
+            "color": "#95e6cb"
+          },
+          "selector.class": {
+            "color": "#d2a6ff"
+          },
+          "selector.id": {
+            "color": "#ff8f40"
+          },
+          "selector.pseudo": {
             "color": "#95e6cb"
           },
           "string": {
@@ -520,6 +545,15 @@
           "constructor": {
             "color": "#d2a6ff"
           },
+          "diff.delta": {
+            "color": "#8cf8f7"
+          },
+          "diff.minus": {
+            "color": "#ffc0b9"
+          },
+          "diff.plus": {
+            "color": "#b3f6c0"
+          },
           "embedded": {
             "color": "#d7d3ca"
           },
@@ -568,6 +602,10 @@
           "link_uri": {
             "color": "#59c2ff"
           },
+          "markup.heading": {
+            "color": "#ffb454",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#95e6cb"
           },
@@ -576,6 +614,9 @@
           },
           "operator": {
             "color": "#ffb454"
+          },
+          "parameter": {
+            "color": "#f29668"
           },
           "preproc": {
             "color": "#95e6cb"
@@ -596,6 +637,15 @@
             "color": "#59c2ff"
           },
           "punctuation.special": {
+            "color": "#95e6cb"
+          },
+          "selector.class": {
+            "color": "#d2a6ff"
+          },
+          "selector.id": {
+            "color": "#ff8f40"
+          },
+          "selector.pseudo": {
             "color": "#95e6cb"
           },
           "string": {
@@ -851,6 +901,15 @@
           "constructor": {
             "color": "#0879a5"
           },
+          "diff.delta": {
+            "color": "#067070"
+          },
+          "diff.minus": {
+            "color": "#9c5751"
+          },
+          "diff.plus": {
+            "color": "#187338"
+          },
           "embedded": {
             "color": "#3d352b"
           },
@@ -899,6 +958,10 @@
           "link_uri": {
             "color": "#027974"
           },
+          "markup.heading": {
+            "color": "#ae7504",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#067953"
           },
@@ -907,6 +970,9 @@
           },
           "operator": {
             "color": "#ae7504"
+          },
+          "parameter": {
+            "color": "#c44b87"
           },
           "preproc": {
             "color": "#067953"
@@ -927,6 +993,15 @@
             "color": "#027974"
           },
           "punctuation.special": {
+            "color": "#067953"
+          },
+          "selector.class": {
+            "color": "#0879a5"
+          },
+          "selector.id": {
+            "color": "#b75301"
+          },
+          "selector.pseudo": {
             "color": "#067953"
           },
           "string": {
@@ -1182,6 +1257,15 @@
           "constructor": {
             "color": "#79c1e7"
           },
+          "diff.delta": {
+            "color": "#8cf8f7"
+          },
+          "diff.minus": {
+            "color": "#ffc0b9"
+          },
+          "diff.plus": {
+            "color": "#b3f6c0"
+          },
           "embedded": {
             "color": "#c2b7ab"
           },
@@ -1230,6 +1314,10 @@
           "link_uri": {
             "color": "#6eddd6"
           },
+          "markup.heading": {
+            "color": "#f7d979",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#3ceaa8"
           },
@@ -1238,6 +1326,9 @@
           },
           "operator": {
             "color": "#f7d979"
+          },
+          "parameter": {
+            "color": "#e480ad"
           },
           "preproc": {
             "color": "#3ceaa8"
@@ -1258,6 +1349,15 @@
             "color": "#6eddd6"
           },
           "punctuation.special": {
+            "color": "#3ceaa8"
+          },
+          "selector.class": {
+            "color": "#79c1e7"
+          },
+          "selector.id": {
+            "color": "#ffa777"
+          },
+          "selector.pseudo": {
             "color": "#3ceaa8"
           },
           "string": {
@@ -1513,6 +1613,15 @@
           "constructor": {
             "color": "#94abc8"
           },
+          "diff.delta": {
+            "color": "#8cf8f7"
+          },
+          "diff.minus": {
+            "color": "#ffc0b9"
+          },
+          "diff.plus": {
+            "color": "#b3f6c0"
+          },
           "embedded": {
             "color": "#c2b7ab"
           },
@@ -1561,6 +1670,10 @@
           "link_uri": {
             "color": "#6eddd6"
           },
+          "markup.heading": {
+            "color": "#f7d979",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#3ceaa8"
           },
@@ -1569,6 +1682,9 @@
           },
           "operator": {
             "color": "#f7d979"
+          },
+          "parameter": {
+            "color": "#e480ad"
           },
           "preproc": {
             "color": "#3ceaa8"
@@ -1589,6 +1705,15 @@
             "color": "#6eddd6"
           },
           "punctuation.special": {
+            "color": "#3ceaa8"
+          },
+          "selector.class": {
+            "color": "#94abc8"
+          },
+          "selector.id": {
+            "color": "#ffa777"
+          },
+          "selector.pseudo": {
             "color": "#3ceaa8"
           },
           "string": {
@@ -1842,6 +1967,15 @@
           "constructor": {
             "color": "#d2a8ff"
           },
+          "diff.delta": {
+            "color": "#afd9ff"
+          },
+          "diff.minus": {
+            "color": "#facac1"
+          },
+          "diff.plus": {
+            "color": "#aae5d9"
+          },
           "embedded": {
             "color": "#bbbebf"
           },
@@ -1886,6 +2020,10 @@
           "link_uri": {
             "color": "#79c0ff"
           },
+          "markup.heading": {
+            "color": "#e5ba7d",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#bbbebf"
           },
@@ -1893,6 +2031,9 @@
             "color": "#b5cea8"
           },
           "operator": {
+            "color": "#bbbebf"
+          },
+          "parameter": {
             "color": "#bbbebf"
           },
           "preproc": {
@@ -1915,6 +2056,15 @@
           },
           "punctuation.special": {
             "color": "#4ec9b0"
+          },
+          "selector.class": {
+            "color": "#4ec9b0"
+          },
+          "selector.id": {
+            "color": "#b5cea8"
+          },
+          "selector.pseudo": {
+            "color": "#ff7b72"
           },
           "string": {
             "color": "#a5d6ff"
@@ -2164,6 +2314,15 @@
           "constructor": {
             "color": "#34e2e2"
           },
+          "diff.delta": {
+            "color": "#a9c8f1"
+          },
+          "diff.minus": {
+            "color": "#ffc3b9"
+          },
+          "diff.plus": {
+            "color": "#9fd9da"
+          },
           "embedded": {
             "color": "#d3d7cf"
           },
@@ -2208,6 +2367,10 @@
           "link_uri": {
             "color": "#70a3e7"
           },
+          "markup.heading": {
+            "color": "#c4a000",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#d3d7cf"
           },
@@ -2215,6 +2378,9 @@
             "color": "#c192bc"
           },
           "operator": {
+            "color": "#d3d7cf"
+          },
+          "parameter": {
             "color": "#d3d7cf"
           },
           "preproc": {
@@ -2237,6 +2403,15 @@
           },
           "punctuation.special": {
             "color": "#36b0b2"
+          },
+          "selector.class": {
+            "color": "#e6de96"
+          },
+          "selector.id": {
+            "color": "#c192bc"
+          },
+          "selector.pseudo": {
+            "color": "#77a4d4"
           },
           "string": {
             "color": "#8ae234"
@@ -2488,6 +2663,15 @@
           "constructor": {
             "color": "#bc98ff"
           },
+          "diff.delta": {
+            "color": "#8cf8f7"
+          },
+          "diff.minus": {
+            "color": "#ffc0b9"
+          },
+          "diff.plus": {
+            "color": "#b3f6c0"
+          },
           "embedded": {
             "color": "#d8d1c9"
           },
@@ -2536,6 +2720,10 @@
           "link_uri": {
             "color": "#7fd7f5"
           },
+          "markup.heading": {
+            "color": "#f5df76",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#22d3b1"
           },
@@ -2544,6 +2732,9 @@
           },
           "operator": {
             "color": "#f5df76"
+          },
+          "parameter": {
+            "color": "#e4a3df"
           },
           "preproc": {
             "color": "#22d3b1"
@@ -2564,6 +2755,15 @@
             "color": "#7fd7f5"
           },
           "punctuation.special": {
+            "color": "#22d3b1"
+          },
+          "selector.class": {
+            "color": "#bc98ff"
+          },
+          "selector.id": {
+            "color": "#ffaa7d"
+          },
+          "selector.pseudo": {
             "color": "#22d3b1"
           },
           "string": {
@@ -2819,6 +3019,15 @@
           "constructor": {
             "color": "#bc98ff"
           },
+          "diff.delta": {
+            "color": "#8cf8f7"
+          },
+          "diff.minus": {
+            "color": "#ffc0b9"
+          },
+          "diff.plus": {
+            "color": "#b3f6c0"
+          },
           "embedded": {
             "color": "#d1d1d1"
           },
@@ -2867,6 +3076,10 @@
           "link_uri": {
             "color": "#7fd7f5"
           },
+          "markup.heading": {
+            "color": "#f5df76",
+            "font_weight": 700
+          },
           "namespace": {
             "color": "#22d3b1"
           },
@@ -2875,6 +3088,9 @@
           },
           "operator": {
             "color": "#f5df76"
+          },
+          "parameter": {
+            "color": "#e4a3df"
           },
           "preproc": {
             "color": "#22d3b1"
@@ -2895,6 +3111,15 @@
             "color": "#7fd7f5"
           },
           "punctuation.special": {
+            "color": "#22d3b1"
+          },
+          "selector.class": {
+            "color": "#bc98ff"
+          },
+          "selector.id": {
+            "color": "#ffaa7d"
+          },
+          "selector.pseudo": {
             "color": "#22d3b1"
           },
           "string": {

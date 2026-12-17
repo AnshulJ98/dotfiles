@@ -48,7 +48,7 @@ const RESUME =
   "in progress, say you are ready and stop. Do not ask interactive questions " +
   "(ask_user) to resume — if input is genuinely required, state what is needed and stop.";
 
-export default function (pi: ExtensionAPI) {
+export default function primeReminder(pi: ExtensionAPI) {
   if (process.env.PI_PRIME_REMINDER_DEBUG === "1") {
     pi.on("session_start", async (_event, ctx) => {
       ctx.ui.notify("prime-reminder: loaded, handlers registered", "info");

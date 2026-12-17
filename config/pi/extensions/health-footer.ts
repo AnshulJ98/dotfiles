@@ -9,7 +9,7 @@ import { summary } from "../lib/health.ts";
 
 const health = fileURLToPath(new URL("../bin/pi-health", import.meta.url));
 
-export default function (pi: ExtensionAPI) {
+export default function healthFooter(pi: ExtensionAPI) {
   let timer: ReturnType<typeof setInterval> | undefined;
   let busy = false;
   let generation = 0;
