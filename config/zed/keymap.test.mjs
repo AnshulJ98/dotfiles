@@ -4,7 +4,10 @@ import test from "node:test";
 
 function readConfig(name) {
   const source = readFileSync(new URL(name, import.meta.url), "utf8");
-  return JSON.parse(source.replace(/^[ \t]*\/\/.*$/gm, ""));
+  // Zed reads JSONC and writes trailing commas when it saves settings itself.
+  return JSON.parse(
+    source.replace(/^[ \t]*\/\/.*$/gm, "").replace(/,(\s*[}\]])/g, "$1"),
+  );
 }
 
 const keymap = readConfig("keymap.json");

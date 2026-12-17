@@ -1,4 +1,5 @@
 {
+  "tab_size": 4,
   "edit_predictions": {
     "button": false
   },
@@ -29,7 +30,24 @@
     "metrics": false
   },
   "ssh_connections": [
-    { "host": "winpc", "projects": [{ "paths": ["~/Dev/dotfiles"] }] }
+    {
+      "host": "winpc",
+      "args": [],
+      "projects": [
+        {
+          "paths": ["~/Dev/dotfiles"]
+        }
+      ]
+    },
+    {
+      "host": "winpc-wsl",
+      "args": [],
+      "projects": [
+        {
+          "paths": ["~"]
+        }
+      ]
+    }
   ],
   // Regenerate with python3 config/zed/gen_zed_themes.py in dotfiles.
   "theme": {
@@ -38,55 +56,32 @@
     "dark": "void-ink"
   },
   "window_background_appearance": "blurred",
-  "theme_overrides": {
-    "Bearded Monokai Transparent": {
-      "background.appearance": "blurred"
-    },
-    "Bearded Monokai Blur": {
-      "background.appearance": "blurred"
-    },
-    "Bearded Monokai Blur Max": {
-      "background.appearance": "blurred"
-    },
-    "Bearded Monokai Pro Filter Blur": {
-      "background.appearance": "blurred"
-    },
-    "Bearded Monokai Pro Filter Blur Max": {
-      "background.appearance": "blurred"
-    }
-  },
   "icon_theme": {
     "mode": "light",
     "light": "Material Icon Theme",
     "dark": "Material Icon Theme"
   },
   // Markdown files open rendered; space m r goes to the source and back (keymap.json).
-  "markdown_preview": { "open_markdown_files_in_preview": true },
+  "markdown_preview": {
+    "heading_font_weight": 500.0,
+    "limit_content_width": true,
+    "max_width": 1100.0,
+    "line_height": 1.88,
+    "open_markdown_files_in_preview": true
+  },
   "auto_install_extensions": {
-    "bearded-monokai-transparent": true,
-    "bearded-theme": true,
-    "catppuccin": true,
-    "catppuccin-blur": true,
-    "cloudformation-language-server": true,
     "d2": true,
-    "docker-compose": true,
     "dockerfile": true,
     "github-actions": true,
-    "graphql": true,
     "html": true,
-    "http": true,
     "lua": true,
     "material-icon-theme": true,
     "mermaid": true,
     "prisma": true,
-    "rainbow-csv": true,
     "sql": true,
-    "terraform": true,
-    "tflint": true,
     "toml": true,
     "vitest-snippets": true,
-    "vue": true,
-    "vue-snippets": true
+    "xml": true
   },
   "vim_mode": true,
   "vim": {
@@ -150,7 +145,9 @@
   },
   "gutter": {
     "folds": true,
-    "git_gutter_width": { "custom": 2 }
+    "git_gutter_width": {
+      "custom": 2.0
+    }
   },
   "indent_guides": { "active_line_width": 1 },
   "centered_layout": { "left_padding": 0.12, "right_padding": 0.12 },
@@ -160,23 +157,23 @@
   "base_keymap": "VSCode",
   "buffer_font_family": "Iosevka Nerd Font Mono",
   "buffer_font_size": 18.0,
-  "buffer_font_weight": 600,
+  "buffer_font_weight": 500.0,
   "buffer_line_height": {
-    "custom": 1.7999999523162842
+    "custom": 1.8799999952316284
   },
   "ui_font_family": "Iosevka Nerd Font Mono",
-  "ui_font_size": 16,
-  "ui_font_weight": 600,
+  "ui_font_size": 17,
+  "ui_font_weight": 500.0,
   "terminal": {
-    "font_size": 16,
+    "font_size": 17,
     "font_family": "Iosevka Nerd Font Mono",
-    "font_weight": 600,
+    "font_weight": 500.0,
     "cursor_shape": "bar",
     "max_scroll_history_lines": 10000,
     "copy_on_select": true,
     "option_as_meta": true,
     "line_height": {
-      "custom": 1.3
+      "custom": 1.8
     }
   },
   "file_scan_exclusions": [
