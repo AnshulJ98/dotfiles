@@ -50,7 +50,7 @@ function patchOnce(
   proto[method] = replacement;
 }
 
-export default function (pi: ExtensionAPI) {
+export default function polishChrome(pi: ExtensionAPI) {
   try {
     patchOnce(
       AssistantMessageComponent.prototype,

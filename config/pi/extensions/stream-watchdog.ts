@@ -24,7 +24,7 @@ const MINUTE = 60_000;
 const RESUME =
   "The previous response stalled and was cut off. Continue where you stopped.";
 
-export default function (pi: ExtensionAPI): void {
+export default function streamWatchdog(pi: ExtensionAPI): void {
   let timer: NodeJS.Timeout | undefined;
   let stalled = false;
   let resumed = false;

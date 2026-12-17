@@ -1071,7 +1071,7 @@ async function runChecks(
   return { failures, testOutput: tests.output };
 }
 
-export default function (pi: ExtensionAPI) {
+export default function workerSensors(pi: ExtensionAPI) {
   const specPath = process.env.PI_WORKER_SPEC;
   if (!specPath) return;
 

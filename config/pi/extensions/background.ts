@@ -286,7 +286,7 @@ function wakePattern(source: string): RegExp {
   );
 }
 
-export default function (pi: ExtensionAPI) {
+export default function background(pi: ExtensionAPI) {
   // Pi's bash has no default timeout, so a stuck or polling command blocks until interrupted; cap it like Claude Code
   // does. A timeout SIGKILLs the command's whole process group, which would include jobs it started with &, so a
   // command that backgrounds something is never timed out, even if the model asked for a timeout.

@@ -124,7 +124,7 @@ async function git(
   }
 }
 
-export default function (pi: ExtensionAPI) {
+export default function where(pi: ExtensionAPI) {
   // Facts of the /where run in flight; the tool checks proof against them.
   let facts: (Facts & { toolText: string; cwd: string }) | null = null;
 

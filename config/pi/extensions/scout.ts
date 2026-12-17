@@ -284,7 +284,7 @@ function takeDone(sessionFile: string, now: number): ScoutEntry[] {
   return entries.sort((a, b) => a.started - b.started);
 }
 
-export default function (pi: ExtensionAPI) {
+export default function scout(pi: ExtensionAPI) {
   if (process.env.PI_SCOUT_DEPTH) return;
 
   let timer: ReturnType<typeof setInterval> | undefined;

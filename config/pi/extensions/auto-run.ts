@@ -251,7 +251,7 @@ export function scoutRunning(cwd: string): boolean {
     });
 }
 
-export default function (pi: ExtensionAPI) {
+export default function autoRun(pi: ExtensionAPI) {
   let nudges = 0;
   let openAtLastNudge = -1;
   let reportedDirty = "";

@@ -60,7 +60,7 @@ function fmtTokens(n: number): string {
   return `${Number((n / 1_000_000).toFixed(1))}M`;
 }
 
-export default function (pi: ExtensionAPI) {
+export default function contextBar(pi: ExtensionAPI) {
   let redraw = () => {};
   pi.on("thinking_level_select", async () => redraw());
 
