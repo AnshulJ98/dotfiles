@@ -4,7 +4,6 @@ require('guess-indent').setup {}
 -- A dim guide at every indent level, across blank lines too. Its own scope is
 -- off: mini.indentscope draws the cursor's scope over these (config/mini.lua)
 -- and never draws the other levels (declined upstream, mini.nvim#99).
--- Whitespace is also the colour gen_zed_themes.py gives Zed's indent guides.
 vim.pack.add { 'https://github.com/lukas-reineke/indent-blankline.nvim' }
 require('ibl').setup {
   indent = { char = '│', tab_char = '│', highlight = 'Whitespace' },

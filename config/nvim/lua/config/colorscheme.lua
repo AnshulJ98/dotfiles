@@ -71,9 +71,7 @@ require('bearded').setup {
     -- marks it as folded.
     set('Folded', { bg = ui.primaryalt })
     set('MatchParen', { fg = c.purple, bg = ui.primaryalt, bold = true })
-    -- Pinned hex, not the flavor palette: these are VS Code's
-    -- editorBracketHighlight.foreground1..6 (vscode-insiders/settings.json), so
-    -- both editors colour brackets identically.
+    -- Pinned hex, not the flavor palette.
     for i, color in ipairs { '#ffee00', '#ff44ff', '#44ddff', '#cc88ff', '#44ffcc', '#ff3377' } do
       set('BracketPair' .. i, { fg = color })
     end

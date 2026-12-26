@@ -105,10 +105,6 @@ mkdir -p "$HOME/.config"
 link "$DOT/config/nvim" "$HOME/.config/nvim"
 # The session's server supplies Rex bindings, including for a Mac viewing winpc.
 link "$DOT/config/rex/init.lua" "$HOME/.config/rex/init.lua"
-# File by file: the rest of ~/.config/zed is Zed's own state (prompts, conversations).
-[ "$OS" = Darwin ] && for f in settings.json keymap.json tasks.json debug.json themes/dotfiles.json; do
-  link "$DOT/config/zed/$f" "$HOME/.config/zed/$f"
-done
 [ "$OS" = Darwin ] && link "$DOT/config/aerospace" "$HOME/.config/aerospace"
 [ "$OS" = Darwin ] && link "$DOT/config/borders" "$HOME/.config/borders"
 link "$DOT/config/yazi" "$HOME/.config/yazi"
@@ -282,7 +278,7 @@ fi
 # Insiders' files are the source; stable VS Code shares them.
 [ "$OS" = Darwin ] && for user_dir in "$VSC_USER" "$HOME/Library/Application Support/Code/User"; do
   mkdir -p "$user_dir"
-  for item in settings.json keybindings.json snippets css; do
+  for item in settings.json keybindings.json snippets; do
     [ -e "$DOT/vscode-insiders/$item" ] && link "$DOT/vscode-insiders/$item" "$user_dir/$item"
   done
 done
