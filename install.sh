@@ -146,6 +146,8 @@ link "$DOT/config/husky/init.sh" "$HOME/.config/husky/init.sh"
 link "$DOT/config/git/bin/auto-guard" "$HOME/.local/bin/auto-guard"
 link "$DOT/config/git/bin/commit-marks" "$HOME/.local/bin/commit-marks"
 link "$DOT/config/git/bin/git-hooks-install" "$HOME/.local/bin/git-hooks-install"
+# A repo's own checks before a merge or push, per repo: git-hooks-install --checks <repo>...
+link "$DOT/config/git/bin/repo-check" "$HOME/.local/bin/repo-check"
 # worktrunk config; worktree-setup is its post-start hook and the post-checkout stub's target.
 link "$DOT/config/worktrunk/config.toml" "$HOME/.config/worktrunk/config.toml"
 link "$DOT/config/git/bin/worktree-setup" "$HOME/.local/bin/worktree-setup"

@@ -1,0 +1,166 @@
+#!/bin/sh
+# usage: repo-check [--print | pre-commit | pre-merge-commit | pre-push]
+#
+# Runs a repo's own checks. By hand, with no argument, it always runs them. The hooks
+# that `git-hooks-install --checks <repo>` adds call it with their name; then it runs
+#   pre-merge-commit  before a merge commit on the default branch
+#   pre-commit        before the commit that ends a conflicted merge there (git runs no
+#                     pre-merge-commit for it), and the one after `git merge --squash`;
+#                     any other commit passes unchecked
+#   pre-push          before every push
+#
+# What it runs, the first that applies:
+#   ./check or ./check.sh at the top of the repo
+#   package.json: the script `check`, else `lint`; then `test`
+# A repo with none of these passes, and it says so. --print shows the command and runs nothing.
+#
+# It checks the files as they are in the work tree. In a merge that is the merged result.
+# It says so when uncommitted changes were part of it.
+#
+# REPO_CHECK_SECS limits the run (default 900). Needs perl, which macOS and Debian ship.
+# Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
+#
+# A fast-forward merge makes no commit, so no hook runs; `--no-verify` skips these hooks.
+# The hooks fail when they cannot find repo-check, on PATH or in ~/.local/bin.
+# Never reads stdin: pre-push's ref list belongs to the hook body that follows.
+
+say() { printf 'repo-check: %s\n' "$1" >&2; }
+
+hook=${1:-}
+[ "$#" -le 1 ] || hook=usage
+case "$hook" in
+'' | --print | pre-commit | pre-merge-commit | pre-push) ;;
+*)
+  echo 'usage: repo-check [--print | pre-commit | pre-merge-commit | pre-push]' >&2
+  exit 2
+  ;;
+esac
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -n "$top" ] || {
+  say 'not in a git work tree'
+  exit 2
+}
+
+# True on the default branch: origin's HEAD, else master or main if one exists (as auto-guard),
+# else any branch, because then nothing says which one is the default.
+on_default_branch() {
+  # Full names: a branch called origin/main makes git's short ones ambiguous.
+  current=$(git symbolic-ref -q HEAD) || return 1
+  current=${current#refs/heads/}
+  default=$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || default=
+  default=${default#refs/remotes/origin/}
+  if [ -z "$default" ]; then
+    if git show-ref --verify --quiet refs/heads/master; then
+      default=master
+    elif git show-ref --verify --quiet refs/heads/main; then
+      default=main
+    else
+      return 0
+    fi
+  fi
+  [ "$current" = "$default" ]
+}
+
+case "$hook" in
+pre-commit)
+  [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] || [ -f "$(git rev-parse --git-path SQUASH_MSG)" ] || exit 0
+  on_default_branch || exit 0
+  ;;
+pre-merge-commit) on_default_branch || exit 0 ;;
+esac
+
+# Git hands its hooks GIT_DIR, GIT_INDEX_FILE and more. A test that makes a repo of its own
+# would write into this one. GIT_REFLOG_ACTION is not in git's list; auto-guard reads it.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars) GIT_REFLOG_ACTION
+cd "$top" || exit 2
+
+# The scripts to run from package.json, one per line.
+package_scripts() {
+  node -e '
+    const { scripts = {} } = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+    const has = (name) => typeof scripts[name] === "string";
+    const placeholder = /^echo "Error: no test specified" && exit 1$/.test(scripts.test ?? "");
+    const run = [has("check") ? "check" : has("lint") ? "lint" : "", has("test") && !placeholder ? "test" : ""];
+    console.log(run.filter(Boolean).join("\n"));
+  '
+}
+
+command=
+for file in check check.sh; do
+  [ -f "$file" ] || continue
+  if [ ! -x "$file" ]; then
+    say "$top/$file is not executable: chmod +x it"
+    exit 1
+  fi
+  command="./$file"
+  break
+done
+if [ -z "$command" ] && [ -f package.json ]; then
+  scripts=$(package_scripts) || {
+    say "could not read $top/package.json with node"
+    exit 1
+  }
+  if [ -f pnpm-lock.yaml ]; then
+    runner=pnpm
+  elif [ -f yarn.lock ]; then
+    runner=yarn
+  elif [ -f bun.lock ] || [ -f bun.lockb ]; then
+    runner=bun
+  else
+    runner=npm
+  fi
+  for script in $scripts; do command="${command:+$command && }$runner run $script"; done
+fi
+
+if [ "$hook" = --print ]; then
+  printf '%s\n' "$command"
+  exit 0
+fi
+if [ -z "$command" ]; then
+  say "no check, check.sh or package.json script in $top: nothing checked"
+  exit 0
+fi
+if ! git diff --quiet 2>/dev/null ||
+  { [ "${hook#pre-*commit}" = "$hook" ] && ! git diff --cached --quiet 2>/dev/null; } ||
+  [ -n "$(git ls-files --others --exclude-standard)" ]; then
+  say 'note: uncommitted changes are part of this check'
+fi
+
+limit=${REPO_CHECK_SECS:-900}
+case "$limit" in
+'' | *[!0-9]* | 0)
+  say "REPO_CHECK_SECS must be a whole number of seconds: $limit"
+  exit 2
+  ;;
+esac
+say "${hook:-by hand}: $command"
+# The check gets a process group of its own, so that at the limit, or on Ctrl+C, all it started
+# ends with it. `timeout` differs between machines in what it leaves running.
+perl -e '
+  my ($limit, $command) = @ARGV;
+  my $pid = fork;
+  exit 126 unless defined $pid;
+  if (!$pid) { setpgrp 0, 0; exec "sh", "-c", $command; exit 127 }
+  $SIG{ALRM} = sub { kill "KILL", -$pid; exit 124 };
+  $SIG{$_} = sub { kill "TERM", -$pid; select undef, undef, undef, 0.5; kill "KILL", -$pid; exit 130 }
+    for qw(INT TERM HUP);
+  alarm $limit;
+  waitpid $pid, 0;
+  exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
+' "$limit" "$command" </dev/null &
+running=$!
+trap 'kill "$running" 2>/dev/null; wait "$running"; say stopped; exit 1' INT TERM HUP
+wait "$running"
+status=$?
+[ "$status" -eq 0 ] && {
+  say passed
+  exit 0
+}
+if [ "$status" -eq 124 ]; then why="no result after ${limit}s"; else why="exit $status"; fi
+case "$hook" in
+pre-push) say "failed ($why): nothing was pushed" ;;
+pre-commit | pre-merge-commit) say "failed ($why): the merge is not committed. Fix it and commit, or: git merge --abort" ;;
+*) say "failed ($why)" ;;
+esac
+exit 1
