@@ -315,6 +315,12 @@ test("a merge", async (t) => {
     mustGit(repo, "add", ".");
     mustGit(repo, "commit", "-qm", "merged");
   });
+  await t.test("the commit after a squash merge is checked", () => {
+    const repo = makeRepo({ check: "#!/bin/sh\nexit 1\n" });
+    branch(repo, "side", { "b.txt": "b\n" });
+    mustGit(repo, "merge", "--squash", "side");
+    assert.equal(git(repo, "commit", "-qm", "squashed").status, 1);
+  });
   await t.test("the check can use git in a repo of its own", () => {
     // In a linked worktree git gives its hooks GIT_DIR, which would point the check's git here.
     const inner =
@@ -441,6 +447,16 @@ test("git-hooks-install --checks", async (t) => {
     const r = run(ROOT, "git-hooks-install", ["--checks", repo]);
     assert.equal(r.out.match(/skipped pre-/g)?.length, 3, r.out);
     assert.doesNotMatch(readFileSync(shared, "utf8"), /repo-check/);
+  });
+  await t.test("a hooks folder it may not write is a failure", () => {
+    const repo = makeRepo({ check: PASS }, false);
+    const hooks = join(repo, ".git/hooks");
+    mkdirSync(hooks, { recursive: true });
+    chmodSync(hooks, 0o555);
+    const r = run(ROOT, "git-hooks-install", ["--checks", repo]);
+    chmodSync(hooks, 0o755);
+    assert.equal(r.status, 1);
+    assert.doesNotMatch(r.out, /installed/);
   });
   await t.test("a hook it may not write is a failure", () => {
     const repo = makeRepo({ check: PASS }, false);

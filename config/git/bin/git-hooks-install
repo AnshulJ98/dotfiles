@@ -88,8 +88,12 @@ for repo in "${repos[@]}"; do
     target="$hooks/$name"
     mline="$(grep -F "$MARK" "$stub" | head -n1)"
     if [ ! -e "$target" ] && [ ! -L "$target" ]; then
-      say "$repo" "installed $name"
-      if [ "$dry" -eq 0 ]; then cp "$stub" "$target" && chmod 755 "$target"; fi
+      if [ "$dry" -eq 1 ] || { cp "$stub" "$target" && chmod 755 "$target"; }; then
+        say "$repo" "installed $name"
+      else
+        say "$repo" "failed $name: could not write it"
+        failed=1
+      fi
     elif grep -qF "$MARK" "$target" 2>/dev/null; then
       say "$repo" "present $name"
     else

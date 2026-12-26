@@ -5,7 +5,8 @@
 # that `git-hooks-install --checks <repo>` adds call it with their name; then it runs
 #   pre-merge-commit  before a merge commit on the default branch
 #   pre-commit        before the commit that ends a conflicted merge there (git runs no
-#                     pre-merge-commit for it); any other commit passes unchecked
+#                     pre-merge-commit for it), and the one after `git merge --squash`;
+#                     any other commit passes unchecked
 #   pre-push          before every push
 #
 # What it runs, the first that applies:
@@ -16,7 +17,7 @@
 # It checks the files as they are in the work tree. In a merge that is the merged result.
 # It says so when uncommitted changes were part of it.
 #
-# REPO_CHECK_SECS limits the run (default 900).
+# REPO_CHECK_SECS limits the run (default 900). Needs perl, which macOS and Debian ship.
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
 #
 # A fast-forward merge makes no commit, so no hook runs; `--no-verify` skips these hooks.
@@ -62,7 +63,7 @@ on_default_branch() {
 
 case "$hook" in
 pre-commit)
-  [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] || exit 0
+  [ -f "$(git rev-parse --git-path MERGE_HEAD)" ] || [ -f "$(git rev-parse --git-path SQUASH_MSG)" ] || exit 0
   on_default_branch || exit 0
   ;;
 pre-merge-commit) on_default_branch || exit 0 ;;
