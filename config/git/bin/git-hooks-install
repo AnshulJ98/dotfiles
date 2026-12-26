@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# usage: git-hooks-install [--dry-run] <repo>...
+# usage: git-hooks-install [--checks] [--dry-run] <repo>...
 #
-# Puts the auto-guard hooks into existing repos. New repos get them from
+# Puts the auto-guard hooks into existing repos. With --checks it puts in the repo-check
+# hooks instead (config/git/checks/hooks, marked `# repo-check-hook`): a repo gets those
+# only when named here, never from the template. New repos get them from
 # init.templateDir (config/git/template). The stubs are read from ../template/hooks next
 # to this script's real path (it is symlinked into ~/.local/bin); each stub's
 # `# dotfiles-hook` line is the unit installed, so new stubs need no change here.
@@ -9,7 +11,8 @@
 # Per repo, per stub, in the repo's shared hooks dir (worktrees share it):
 #   hook absent                     copy the stub (installed)
 #   hook has `# dotfiles-hook`      leave it (present)
-#   hook is a sh/bash script        insert the marked line after the shebang (inserted into)
+#   hook is a sh/bash script        insert the marked line after the shebang, or after the
+#                                   `# dotfiles-hook` line when it has one (inserted into)
 #   any other interpreter           leave it, report it (skipped)
 # A repo with core.hooksPath set (husky) is skipped: it gets the guard from
 # ~/.config/husky/init.sh. --dry-run prints the same lines prefixed `would:`, writes nothing.
@@ -25,13 +28,20 @@ while [ -L "$src" ]; do
   src="$(readlink "$src")"
   case "$src" in /*) ;; *) src="$dir/$src" ;; esac
 done
-STUBS="$(cd -P "$(dirname "$src")/../template/hooks" && pwd)" || exit 2
+GIT_CONFIG_DIR="$(cd -P "$(dirname "$src")/.." && pwd)" || exit 2
+STUBS="$GIT_CONFIG_DIR/template/hooks"
+GUARD_MARK="$MARK"
 
 dry=0
+failed=0
 repos=()
 for arg in "$@"; do
   case "$arg" in
   --dry-run) dry=1 ;;
+  --checks)
+    STUBS="$GIT_CONFIG_DIR/checks/hooks"
+    MARK='# repo-check-hook'
+    ;;
   -h | --help)
     sed -n '2,3p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit 0
@@ -44,7 +54,7 @@ for arg in "$@"; do
   esac
 done
 if [ "${#repos[@]}" -eq 0 ]; then
-  echo "usage: git-hooks-install [--dry-run] <repo>..." >&2
+  echo "usage: git-hooks-install [--checks] [--dry-run] <repo>..." >&2
   exit 2
 fi
 
@@ -62,7 +72,11 @@ for repo in "${repos[@]}"; do
   fi
   hp="$(git -C "$repo" config core.hooksPath 2>/dev/null)" || hp=""
   if [ -n "$hp" ]; then
-    say "$repo" "skipped: core.hooksPath=$hp; husky repos get the guard from ~/.config/husky/init.sh"
+    if [ "$MARK" = "$GUARD_MARK" ]; then
+      say "$repo" "skipped: core.hooksPath=$hp; husky repos get the guard from ~/.config/husky/init.sh"
+    else
+      say "$repo" "skipped: core.hooksPath=$hp; call repo-check <hook> from the hooks there"
+    fi
     continue
   fi
   hooks="$common/hooks"
@@ -74,20 +88,33 @@ for repo in "${repos[@]}"; do
     target="$hooks/$name"
     mline="$(grep -F "$MARK" "$stub" | head -n1)"
     if [ ! -e "$target" ] && [ ! -L "$target" ]; then
-      say "$repo" "installed $name"
-      if [ "$dry" -eq 0 ]; then cp "$stub" "$target" && chmod 755 "$target"; fi
+      if [ "$dry" -eq 1 ] || { cp "$stub" "$target" && chmod 755 "$target"; }; then
+        say "$repo" "installed $name"
+      else
+        say "$repo" "failed $name: could not write it"
+        failed=1
+      fi
     elif grep -qF "$MARK" "$target" 2>/dev/null; then
       say "$repo" "present $name"
     else
       first="$(head -n1 "$target" 2>/dev/null | tr -d '\r')"
-      if [[ "$first" =~ $sh_shebang ]]; then
+      if [ -L "$target" ] || [ ! -x "$target" ] || head -n1 "$target" | grep -q $'\r'; then
+        say "$repo" "skipped $name: a link, not executable, or CRLF line ends; add the line by hand: $mline"
+      elif [[ "$first" =~ $sh_shebang ]]; then
+        if [ ! -w "$target" ]; then
+          say "$repo" "failed $name: no permission to write it"
+          failed=1
+          continue
+        fi
         say "$repo" "inserted into $name"
         if [ "$dry" -eq 0 ]; then
           tmp="$(mktemp)"
+          after="$(grep -nF "$GUARD_MARK" "$target" | head -n1 | cut -d: -f1)"
           {
-            printf '%s\n' "$first"
+            head -n "${after:-1}" "$target"
+            [ "$(wc -l <"$target")" -ge "${after:-1}" ] || echo # the line had no newline
             printf '%s\n' "$mline"
-            tail -n +2 "$target"
+            tail -n +"$((${after:-1} + 1))" "$target"
           } >"$tmp"
           cat "$tmp" >"$target" # in place: keeps the mode
           rm -f "$tmp"
@@ -98,4 +125,4 @@ for repo in "${repos[@]}"; do
     fi
   done
 done
-exit 0
+exit "$failed"
