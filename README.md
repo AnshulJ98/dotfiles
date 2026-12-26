@@ -13,7 +13,6 @@ config/rex/init.lua → ~/.config/rex/init.lua             Rex server bindings
 config/hunk/       → ~/.config/hunk                      diff review TUI
 config/mddog/      → ~/.config/mddog                     Markdown reader (mdd): fonts, full-width images
 config/mddog/bin/mdd-d2 → ~/.local/bin/mdd-d2           D2 diagram preview for mdd
-config/zed/        → ~/.config/zed/*                     Zed: settings, keymap, tasks, debug configs, themes (macOS)
 config/aerospace/  → ~/.config/aerospace                 tiling window manager
 config/borders/    → ~/.config/borders                   window borders (JankyBorders)
 config/pi/         → ~/.pi/agent/*                       pi coding agent (see below)
@@ -48,7 +47,7 @@ Manual steps afterwards:
 | GitHub auth | `gh auth login` |
 | SSH key | `ssh-keygen -t ed25519 -C "joshianshul98@gmail.com"` |
 | Rex (optional) | Follow the setup below. |
-| VS Code on macOS (optional) | `code --install-extension asvetliakov.vscode-neovim --install-extension vspacecode.whichkey --install-extension esbenp.prettier-vscode` |
+| VS Code on macOS (optional) | `code --install-extension asvetliakov.vscode-neovim --install-extension esbenp.prettier-vscode --install-extension charliermarsh.ruff --install-extension pkief.material-icon-theme` |
 
 **Rex setup (optional):**
 
@@ -66,18 +65,13 @@ Manual steps afterwards:
   Developer > Experimental Features > Advanced appearance for
   blur/transparency.
 
-**Zed (macOS):** In Vim normal mode, `Space ?` opens the commented bindings.
-`Ctrl+Cmd+O` opens Remote Projects; pick `winpc` to work over SSH.
-For Pi, use `pi attach 9229 (installed JS)` if a mapped source opens blank.
-
-On the Mac, `config/nvim/check.sh` checks the normal-mode Space keys (global,
-Markdown and gitsigns) against `config/zed/leader-check.lua` and checks the
-generated themes. Review new keys by hand; Zed actions are not nvim plugins.
-Regenerate the themes with `python3 config/zed/gen_zed_themes.py`.
+**VS Code (macOS):** the backup editor, kept close to stock: the Void Ink
+theme, the editor font and plain Vim motions (vscode-neovim starts nvim
+without the nvim config). It has no leader keys.
 
 **File-open defaults:** On a new Mac, inspect current file handlers, propose
 differences, and ask before applying them. Keep Neovim where configured
-(terminal and Git); use Zed as the macOS fallback for plain text, Markdown,
+(terminal and Git); use VS Code as the macOS fallback for plain text, Markdown,
 code, scripts, and config (e.g. JSON/YAML/TOML, Lua), explicitly including
 `.ts` and `.tsx`. macOS can treat `.ts` as video: use Open With VLC for
 actual `.ts` videos. Keep local HTML in the browser and CSV/TSV in Numbers.

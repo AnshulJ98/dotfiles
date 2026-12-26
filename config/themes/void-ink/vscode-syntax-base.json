@@ -1,0 +1,5 @@
+{
+  // Included by vscode-color-theme.json: a theme file takes either a tmTheme
+  // or its own rules, and Void Ink needs both.
+  "tokenColors": "./syntax.tmTheme"
+}
