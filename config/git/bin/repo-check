@@ -93,6 +93,8 @@ for file in check check.sh; do
   command="./$file"
   break
 done
+# exec: with a shell in between, dash dies first and a check that ignores the signal outlives it.
+[ -z "$command" ] || start="exec $command"
 if [ -z "$command" ] && [ -f package.json ]; then
   scripts=$(package_scripts) || {
     say "could not read $top/package.json with node"
@@ -108,6 +110,7 @@ if [ -z "$command" ] && [ -f package.json ]; then
     runner=npm
   fi
   for script in $scripts; do command="${command:+$command && }$runner run $script"; done
+  start=$command
 fi
 
 if [ "$hook" = --print ]; then
@@ -126,20 +129,23 @@ limit=${REPO_CHECK_SECS:-900}
 say "${hook:-by hand}: $command"
 if command -v timeout >/dev/null 2>&1; then
   # timeout moves the command out of the terminal's process group, so Ctrl+C has to be passed on.
-  timeout -k 5 "$limit" sh -c "$command" </dev/null &
+  timeout -k 5 "$limit" sh -c "$start" </dev/null &
   running=$!
   trap 'kill "$running" 2>/dev/null; say stopped; exit 1' INT TERM HUP
   wait "$running"
 else
-  sh -c "$command" </dev/null
+  sh -c "$start" </dev/null
 fi
 status=$?
 [ "$status" -eq 0 ] && {
   say passed
   exit 0
 }
-# 137: it ignored the first signal and was killed 5 seconds later.
-if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then why="no result after ${limit}s"; else why="exit $status"; fi
+case "$status" in
+124) why="no result after ${limit}s" ;;
+137) why="killed, at the ${limit}s limit or from outside" ;;
+*) why="exit $status" ;;
+esac
 case "$hook" in
 pre-push) say "failed ($why): nothing was pushed" ;;
 pre-commit | pre-merge-commit) say "failed ($why): the merge is not committed. Fix it and commit, or: git merge --abort" ;;
