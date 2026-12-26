@@ -198,6 +198,25 @@ test("by hand", async (t) => {
     assert.match(r.err, /failed \(no result after 1s\)/);
     assert.ok(Date.now() - started < 10_000);
   });
+  await t.test("at the limit nothing the check started runs on", async () => {
+    const repo = makeRepo(
+      {
+        check:
+          "#!/bin/sh\n(trap '' TERM; sleep 3; echo late >late.txt) &\nwait\n",
+      },
+      false,
+    );
+    const r = run(repo, "repo-check", [], { REPO_CHECK_SECS: "1" });
+    assert.equal(r.status, 1);
+    await sleep(2500);
+    assert.ok(!existsSync(join(repo, "late.txt")));
+  });
+  await t.test("staged changes are named", () => {
+    const repo = makeRepo({ check: PASS }, false);
+    put(repo, { "a.txt": "staged\n" });
+    mustGit(repo, "add", ".");
+    assert.match(run(repo, "repo-check", []).err, /uncommitted changes/);
+  });
   await t.test("a check that ignores the first signal is killed", () => {
     const repo = makeRepo(
       { check: "#!/bin/sh\ntrap '' TERM\nexec sleep 30\n" },
@@ -256,6 +275,19 @@ test("a merge", async (t) => {
     const repo = makeRepo({ check: "#!/bin/sh\nexit 1\n" });
     branch(repo, "work", { "b.txt": "b\n" });
     mustGit(repo, "branch", "-m", "trunk");
+    assert.equal(git(repo, "merge", "--no-ff", "-m", "m", "work").status, 1);
+  });
+  await t.test("a branch named origin/main does not hide the default", () => {
+    const repo = makeRepo({ check: "#!/bin/sh\nexit 1\n" });
+    branch(repo, "work", { "b.txt": "b\n" });
+    mustGit(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+    mustGit(
+      repo,
+      "symbolic-ref",
+      "refs/remotes/origin/HEAD",
+      "refs/remotes/origin/main",
+    );
+    mustGit(repo, "branch", "origin/main");
     assert.equal(git(repo, "merge", "--no-ff", "-m", "m", "work").status, 1);
   });
   await t.test("a merge into another branch is not checked", () => {
@@ -409,6 +441,15 @@ test("git-hooks-install --checks", async (t) => {
     const r = run(ROOT, "git-hooks-install", ["--checks", repo]);
     assert.equal(r.out.match(/skipped pre-/g)?.length, 3, r.out);
     assert.doesNotMatch(readFileSync(shared, "utf8"), /repo-check/);
+  });
+  await t.test("a hook it may not write is a failure", () => {
+    const repo = makeRepo({ check: PASS }, false);
+    mkdirSync(join(repo, ".git/hooks"), { recursive: true });
+    const hook = join(repo, ".git/hooks/pre-push");
+    writeFileSync(hook, "#!/bin/sh\ntrue\n", { mode: 0o555 });
+    const r = run(ROOT, "git-hooks-install", ["--checks", repo]);
+    assert.equal(r.status, 1);
+    assert.match(r.out, /failed pre-push: no permission/);
   });
   await t.test("a hook that is one line without a newline still runs", () => {
     const repo = makeRepo({ check: PASS }, false);

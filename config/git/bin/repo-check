@@ -16,7 +16,7 @@
 # It checks the files as they are in the work tree. In a merge that is the merged result.
 # It says so when uncommitted changes were part of it.
 #
-# REPO_CHECK_SECS limits the run (default 900) where `timeout` is installed.
+# REPO_CHECK_SECS limits the run (default 900).
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
 #
 # A fast-forward merge makes no commit, so no hook runs; `--no-verify` skips these hooks.
@@ -43,9 +43,11 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -n "$top" ] || {
 # True on the default branch: origin's HEAD, else master or main if one exists (as auto-guard),
 # else any branch, because then nothing says which one is the default.
 on_default_branch() {
-  current=$(git symbolic-ref -q --short HEAD) || return 1
-  default=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null) || default=
-  default=${default#origin/}
+  # Full names: a branch called origin/main makes git's short ones ambiguous.
+  current=$(git symbolic-ref -q HEAD) || return 1
+  current=${current#refs/heads/}
+  default=$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || default=
+  default=${default#refs/remotes/origin/}
   if [ -z "$default" ]; then
     if git show-ref --verify --quiet refs/heads/master; then
       default=master
@@ -93,8 +95,6 @@ for file in check check.sh; do
   command="./$file"
   break
 done
-# exec: with a shell in between, dash dies first and a check that ignores the signal outlives it.
-[ -z "$command" ] || start="exec $command"
 if [ -z "$command" ] && [ -f package.json ]; then
   scripts=$(package_scripts) || {
     say "could not read $top/package.json with node"
@@ -110,7 +110,6 @@ if [ -z "$command" ] && [ -f package.json ]; then
     runner=npm
   fi
   for script in $scripts; do command="${command:+$command && }$runner run $script"; done
-  start=$command
 fi
 
 if [ "$hook" = --print ]; then
@@ -121,31 +120,43 @@ if [ -z "$command" ]; then
   say "no check, check.sh or package.json script in $top: nothing checked"
   exit 0
 fi
-if ! git diff --quiet 2>/dev/null || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+if ! git diff --quiet 2>/dev/null ||
+  { [ "${hook#pre-*commit}" = "$hook" ] && ! git diff --cached --quiet 2>/dev/null; } ||
+  [ -n "$(git ls-files --others --exclude-standard)" ]; then
   say 'note: uncommitted changes are part of this check'
 fi
 
 limit=${REPO_CHECK_SECS:-900}
+case "$limit" in
+'' | *[!0-9]* | 0)
+  say "REPO_CHECK_SECS must be a whole number of seconds: $limit"
+  exit 2
+  ;;
+esac
 say "${hook:-by hand}: $command"
-if command -v timeout >/dev/null 2>&1; then
-  # timeout moves the command out of the terminal's process group, so Ctrl+C has to be passed on.
-  timeout -k 5 "$limit" sh -c "$start" </dev/null &
-  running=$!
-  trap 'kill "$running" 2>/dev/null; say stopped; exit 1' INT TERM HUP
-  wait "$running"
-else
-  sh -c "$start" </dev/null
-fi
+# The check gets a process group of its own, so that at the limit, or on Ctrl+C, all it started
+# ends with it. `timeout` differs between machines in what it leaves running.
+perl -e '
+  my ($limit, $command) = @ARGV;
+  my $pid = fork;
+  exit 126 unless defined $pid;
+  if (!$pid) { setpgrp 0, 0; exec "sh", "-c", $command; exit 127 }
+  $SIG{ALRM} = sub { kill "KILL", -$pid; exit 124 };
+  $SIG{$_} = sub { kill "TERM", -$pid; select undef, undef, undef, 0.5; kill "KILL", -$pid; exit 130 }
+    for qw(INT TERM HUP);
+  alarm $limit;
+  waitpid $pid, 0;
+  exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
+' "$limit" "$command" </dev/null &
+running=$!
+trap 'kill "$running" 2>/dev/null; wait "$running"; say stopped; exit 1' INT TERM HUP
+wait "$running"
 status=$?
 [ "$status" -eq 0 ] && {
   say passed
   exit 0
 }
-case "$status" in
-124) why="no result after ${limit}s" ;;
-137) why="killed, at the ${limit}s limit or from outside" ;;
-*) why="exit $status" ;;
-esac
+if [ "$status" -eq 124 ]; then why="no result after ${limit}s"; else why="exit $status"; fi
 case "$hook" in
 pre-push) say "failed ($why): nothing was pushed" ;;
 pre-commit | pre-merge-commit) say "failed ($why): the merge is not committed. Fix it and commit, or: git merge --abort" ;;

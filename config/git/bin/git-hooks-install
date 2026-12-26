@@ -33,6 +33,7 @@ STUBS="$GIT_CONFIG_DIR/template/hooks"
 GUARD_MARK="$MARK"
 
 dry=0
+failed=0
 repos=()
 for arg in "$@"; do
   case "$arg" in
@@ -96,6 +97,11 @@ for repo in "${repos[@]}"; do
       if [ -L "$target" ] || [ ! -x "$target" ] || head -n1 "$target" | grep -q $'\r'; then
         say "$repo" "skipped $name: a link, not executable, or CRLF line ends; add the line by hand: $mline"
       elif [[ "$first" =~ $sh_shebang ]]; then
+        if [ ! -w "$target" ]; then
+          say "$repo" "failed $name: no permission to write it"
+          failed=1
+          continue
+        fi
         say "$repo" "inserted into $name"
         if [ "$dry" -eq 0 ]; then
           tmp="$(mktemp)"
@@ -115,4 +121,4 @@ for repo in "${repos[@]}"; do
     fi
   done
 done
-exit 0
+exit "$failed"
