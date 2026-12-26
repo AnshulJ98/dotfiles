@@ -19,7 +19,8 @@
 # REPO_CHECK_SECS limits the run (default 900) where `timeout` is installed.
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
 #
-# A fast-forward merge makes no commit, so no hook runs; `--no-verify` skips every hook.
+# A fast-forward merge makes no commit, so no hook runs; `--no-verify` skips these hooks.
+# The hooks fail when they cannot find repo-check, on PATH or in ~/.local/bin.
 # Never reads stdin: pre-push's ref list belongs to the hook body that follows.
 
 say() { printf 'repo-check: %s\n' "$1" >&2; }
@@ -39,13 +40,20 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) && [ -n "$top" ] || {
   exit 2
 }
 
-# True on the default branch: origin's HEAD, else master if it exists, else main (as auto-guard).
+# True on the default branch: origin's HEAD, else master or main if one exists (as auto-guard),
+# else any branch, because then nothing says which one is the default.
 on_default_branch() {
   current=$(git symbolic-ref -q --short HEAD) || return 1
   default=$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null) || default=
   default=${default#origin/}
   if [ -z "$default" ]; then
-    if git show-ref --verify --quiet refs/heads/master; then default=master; else default=main; fi
+    if git show-ref --verify --quiet refs/heads/master; then
+      default=master
+    elif git show-ref --verify --quiet refs/heads/main; then
+      default=main
+    else
+      return 0
+    fi
   fi
   [ "$current" = "$default" ]
 }
@@ -69,7 +77,7 @@ package_scripts() {
   node -e '
     const { scripts = {} } = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
     const has = (name) => typeof scripts[name] === "string";
-    const placeholder = /no test specified/.test(scripts.test ?? "");
+    const placeholder = /^echo "Error: no test specified" && exit 1$/.test(scripts.test ?? "");
     const run = [has("check") ? "check" : has("lint") ? "lint" : "", has("test") && !placeholder ? "test" : ""];
     console.log(run.filter(Boolean).join("\n"));
   '
@@ -118,7 +126,7 @@ limit=${REPO_CHECK_SECS:-900}
 say "${hook:-by hand}: $command"
 if command -v timeout >/dev/null 2>&1; then
   # timeout moves the command out of the terminal's process group, so Ctrl+C has to be passed on.
-  timeout "$limit" sh -c "$command" </dev/null &
+  timeout -k 5 "$limit" sh -c "$command" </dev/null &
   running=$!
   trap 'kill "$running" 2>/dev/null; say stopped; exit 1' INT TERM HUP
   wait "$running"
@@ -130,7 +138,8 @@ status=$?
   say passed
   exit 0
 }
-if [ "$status" -eq 124 ]; then why="no result after ${limit}s"; else why="exit $status"; fi
+# 137: it ignored the first signal and was killed 5 seconds later.
+if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then why="no result after ${limit}s"; else why="exit $status"; fi
 case "$hook" in
 pre-push) say "failed ($why): nothing was pushed" ;;
 pre-commit | pre-merge-commit) say "failed ($why): the merge is not committed. Fix it and commit, or: git merge --abort" ;;

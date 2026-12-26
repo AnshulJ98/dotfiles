@@ -6,9 +6,11 @@ import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -125,6 +127,11 @@ test("which command it picks", async (t) => {
       },
       "",
     ],
+    [
+      "a real test that prints those words counts",
+      { "package.json": pkg({ test: "echo no test specified; exit 3" }) },
+      "npm run test",
+    ],
     ["a package.json without scripts", { "package.json": "{}" }, ""],
     [
       "pnpm by its lockfile",
@@ -191,6 +198,16 @@ test("by hand", async (t) => {
     assert.match(r.err, /failed \(no result after 1s\)/);
     assert.ok(Date.now() - started < 10_000);
   });
+  await t.test("a check that ignores the first signal is killed", () => {
+    const repo = makeRepo(
+      { check: "#!/bin/sh\ntrap '' TERM\nexec sleep 30\n" },
+      false,
+    );
+    const started = Date.now();
+    const r = run(repo, "repo-check", [], { REPO_CHECK_SECS: "1" });
+    assert.equal(r.status, 1);
+    assert.ok(Date.now() - started < 15_000);
+  });
   await t.test("a signal stops the check too", async () => {
     const repo = makeRepo(
       { check: "#!/bin/sh\necho $$ >pid.txt\nsleep 30\necho late >late.txt\n" },
@@ -234,6 +251,12 @@ test("a merge", async (t) => {
     branch(repo, "y", { "y.txt": "y\n" });
     assert.equal(git(repo, "merge", "--no-ff", "-m", "m", "x").status, 0);
     assert.equal(git(repo, "merge", "--no-ff", "-m", "m", "y").status, 1);
+  });
+  await t.test("with no main, master or origin every branch counts", () => {
+    const repo = makeRepo({ check: "#!/bin/sh\nexit 1\n" });
+    branch(repo, "work", { "b.txt": "b\n" });
+    mustGit(repo, "branch", "-m", "trunk");
+    assert.equal(git(repo, "merge", "--no-ff", "-m", "m", "work").status, 1);
   });
   await t.test("a merge into another branch is not checked", () => {
     const repo = makeRepo({ check: "#!/bin/sh\nexit 1\n" });
@@ -353,14 +376,47 @@ test("git-hooks-install --checks", async (t) => {
     assert.match(r.err, /auto-guard: AUTO\.md is present/);
     assert.doesNotMatch(r.err, /repo-check/);
   });
-  await t.test("without repo-check on PATH the hook says so", () => {
-    const repo = makeRepo({ check: "#!/bin/sh\nexit 1\n" });
-    branch(repo, "fine", { "b.txt": "b\n" });
-    const r = run(repo, "git", ["merge", "--no-ff", "-m", "m", "fine"], {
-      PATH: process.env.PATH,
+  await t.test(
+    "a short PATH finds it in ~/.local/bin; without it the merge stops",
+    () => {
+      const repo = makeRepo({ check: PASS });
+      branch(repo, "fine", { "b.txt": "b\n" });
+      const home = tmp("checks-home-");
+      const extra = { HOME: home, PATH: process.env.PATH };
+      const merge = ["merge", "--no-ff", "-m", "m", "fine"];
+      const missing = run(repo, "git", merge, extra);
+      assert.equal(missing.status, 1);
+      assert.match(missing.err, /repo-check: .*not found/);
+      mustGit(repo, "merge", "--abort");
+      mkdirSync(join(home, ".local/bin"), { recursive: true });
+      symlinkSync(join(BIN, "repo-check"), join(home, ".local/bin/repo-check"));
+      const found = run(repo, "git", merge, extra);
+      assert.equal(found.status, 0, found.err);
+      assert.match(found.err, /repo-check: passed/);
+    },
+  );
+  await t.test("a hook it cannot add to safely is left alone and named", () => {
+    const repo = makeRepo({ check: PASS }, false);
+    const hook = (name: string) => join(repo, ".git/hooks", name);
+    mkdirSync(join(repo, ".git/hooks"), { recursive: true });
+    const shared = join(tmp("checks-shared-"), "hook");
+    writeFileSync(shared, "#!/bin/sh\ntrue\n", { mode: 0o755 });
+    symlinkSync(shared, hook("pre-commit"));
+    writeFileSync(hook("pre-merge-commit"), "#!/bin/sh\ntrue\n", {
+      mode: 0o644,
     });
-    assert.equal(r.status, 0, r.err);
-    assert.match(r.err, /repo-check: not on PATH, nothing checked/);
+    writeFileSync(hook("pre-push"), "#!/bin/sh\r\ntrue\r\n", { mode: 0o755 });
+    const r = run(ROOT, "git-hooks-install", ["--checks", repo]);
+    assert.equal(r.out.match(/skipped pre-/g)?.length, 3, r.out);
+    assert.doesNotMatch(readFileSync(shared, "utf8"), /repo-check/);
+  });
+  await t.test("a hook that is one line without a newline still runs", () => {
+    const repo = makeRepo({ check: PASS }, false);
+    const hook = join(repo, ".git/hooks/pre-push");
+    mkdirSync(join(repo, ".git/hooks"), { recursive: true });
+    writeFileSync(hook, "#!/bin/sh", { mode: 0o755 });
+    run(ROOT, "git-hooks-install", ["--checks", repo]);
+    assert.match(run(repo, hook, []).err, /repo-check: passed/);
   });
   await t.test("a core.hooksPath repo is told what to do", () => {
     const repo = makeRepo({ check: PASS }, false);

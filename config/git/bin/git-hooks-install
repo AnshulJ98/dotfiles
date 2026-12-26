@@ -93,13 +93,16 @@ for repo in "${repos[@]}"; do
       say "$repo" "present $name"
     else
       first="$(head -n1 "$target" 2>/dev/null | tr -d '\r')"
-      if [[ "$first" =~ $sh_shebang ]]; then
+      if [ -L "$target" ] || [ ! -x "$target" ] || head -n1 "$target" | grep -q $'\r'; then
+        say "$repo" "skipped $name: a link, not executable, or CRLF line ends; add the line by hand: $mline"
+      elif [[ "$first" =~ $sh_shebang ]]; then
         say "$repo" "inserted into $name"
         if [ "$dry" -eq 0 ]; then
           tmp="$(mktemp)"
           after="$(grep -nF "$GUARD_MARK" "$target" | head -n1 | cut -d: -f1)"
           {
             head -n "${after:-1}" "$target"
+            [ "$(wc -l <"$target")" -ge "${after:-1}" ] || echo # the line had no newline
             printf '%s\n' "$mline"
             tail -n +"$((${after:-1} + 1))" "$target"
           } >"$tmp"
