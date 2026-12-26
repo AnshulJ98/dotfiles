@@ -1,0 +1,2 @@
+#!/bin/sh
+if command -v repo-check >/dev/null 2>&1; then repo-check pre-merge-commit || exit 1; else echo 'repo-check: not on PATH, nothing checked' >&2; fi # repo-check-hook
