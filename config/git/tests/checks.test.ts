@@ -510,6 +510,49 @@ test("a change to the check itself", async (t) => {
     branch(repo, "work", { "check.sh": PASS });
     idOf(merge(repo, "work"));
   });
+  await t.test("a link called check that leads to a folder is no check", () => {
+    const repo = makeRepo({ "check.sh": GOOD, ...good });
+    mkdirSync(join(repo, "checks"));
+    put(repo, { "checks/README": "x\n" });
+    symlinkSync("checks", join(repo, "check"));
+    mustGit(repo, "add", ".");
+    mustGit(repo, "commit", "-qm", "link");
+    branch(repo, "work", { "check.sh": PASS });
+    idOf(merge(repo, "work"));
+  });
+  await t.test("the id covers a script that only the new check names", () => {
+    const repo = makeRepo({ "check.sh": PASS });
+    branch(repo, "work", {
+      "check.sh": "#!/bin/sh\nsh new.sh\n",
+      "new.sh": "exit 0\n",
+    });
+    const id = idOf(merge(repo, "work"));
+    mustGit(repo, "merge", "--abort");
+    mustGit(repo, "switch", "-q", "work");
+    put(repo, { "new.sh": "echo other\n" });
+    mustGit(repo, "commit", "-qam", "other");
+    mustGit(repo, "switch", "-q", "main");
+    assert.notEqual(idOf(merge(repo, "work", id)), id);
+  });
+  await t.test("a name in another folder, and one git would quote", () => {
+    const repo = makeRepo({
+      "check.sh": "#!/bin/sh\nsh ./sub/lint.sh && sh 'lint,é.sh'\n",
+      "lint.sh": "a\n",
+      "lint,é.sh": "exit 0\n",
+    });
+    mkdirSync(join(repo, "sub"));
+    put(repo, { "sub/lint.sh": "exit 0\n" });
+    mustGit(repo, "add", ".");
+    mustGit(repo, "commit", "-qm", "sub");
+    branch(repo, "fine", { "lint.sh": "b\n" });
+    const fine = merge(repo, "fine");
+    assert.equal(fine.status, 0, fine.err);
+    branch(repo, "sub-work", { "sub/lint.sh": "exit 0 # x\n" });
+    assert.match(merge(repo, "sub-work").err, /itself: sub\/lint\.sh\n/);
+    mustGit(repo, "merge", "--abort");
+    branch(repo, "quoted", { "lint,é.sh": "exit 0 # x\n" });
+    idOf(merge(repo, "quoted"));
+  });
   await t.test("a package.json that cannot be read gets no id", () => {
     const repo = makeRepo({ "package.json": pkg({ test: "true" }) });
     branch(repo, "work", { "package.json": "{" });
@@ -517,6 +560,9 @@ test("a change to the check itself", async (t) => {
     assert.equal(r.status, 1);
     assert.match(r.err, /package\.json that cannot be read/);
     assert.doesNotMatch(r.err, /REPO_CHECK_CHANGED_OK/);
+    const broken = makeRepo({ "package.json": "{" });
+    branch(broken, "work", { "package.json": "not json" });
+    assert.match(merge(broken, "work").err, /that cannot be read/);
   });
 
   const allowed: [string, Files, Files][] = [
@@ -653,6 +699,16 @@ test("a change to the check itself", async (t) => {
     idOf(run(repo, "git", ["push", "-q", "backup", "topic"]));
     const gone = run(repo, "git", ["push", "-q", "backup", ":docs"]);
     assert.equal(gone.status, 0, gone.err);
+
+    // A default branch this clone cannot name.
+    mustGit(repo, "push", "-q", "--no-verify", "backup", "main:trunk");
+    mustGit(repo, "update-ref", "-d", "refs/remotes/backup/main");
+    branch(repo, "late", { "check.sh": "#!/bin/sh\nexit 0 # late\n" });
+    idOf(run(repo, "git", ["push", "-q", "backup", "late"]));
+
+    const old = run(repo, "repo-check", ["pre-push"]);
+    assert.equal(old.status, 1);
+    assert.match(old.err, /run git-hooks-install --checks/);
   });
   await t.test("a push hook that follows still gets the ref list", () => {
     const remote = tmp("checks-remote-");
@@ -782,7 +838,8 @@ test("git-hooks-install --checks", async (t) => {
     mkdirSync(join(repo, ".git/hooks"), { recursive: true });
     writeFileSync(hook, "#!/bin/sh", { mode: 0o755 });
     run(ROOT, "git-hooks-install", ["--checks", repo]);
-    assert.match(run(repo, hook, []).err, /repo-check: passed/);
+    const r = run(repo, hook, ["origin", "url"]);
+    assert.match(r.err, /repo-check: passed/);
   });
   await t.test("a core.hooksPath repo is told what to do", () => {
     const repo = makeRepo({ check: PASS }, false);

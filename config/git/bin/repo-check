@@ -108,16 +108,26 @@ file_id() { # <from> <path>: mode and content, or nothing when it is no file
       echo "$mode $(git hash-object "./$2")"
     fi
     ;;
-  index) git --literal-pathspecs ls-files -s -- "$2" | awk -v path="$2" 'substr($0, index($0, "\t") + 1) == path { print $1, $2 }' ;;
+  index) git --literal-pathspecs ls-files -s -z -- "$2" | tr '\0' '\n' | awk -v path="$2" 'substr($0, index($0, "\t") + 1) == path { print $1, $2 }' ;;
   *) git ls-tree "$1" -- "$2" | awk '$2 == "blob" { print $1, $3 }' ;;
   esac
 }
 check_file() { # <from>: the file that says what runs, as the choice further down
   for f in check check.sh package.json; do
-    [ -z "$(file_id "$1" "$f")" ] || {
-      echo "$f"
-      return
-    }
+    entry=$(file_id "$1" "$f")
+    case "$entry" in
+    '') continue ;;
+    '120000 '*) # a link counts when it leads to a file
+      if [ "$1" = worktree ]; then
+        [ -f "./$f" ] || continue
+      else
+        to=$(git cat-file blob "${entry#* }")
+        [ -n "$(file_id "$1" "${to#./}")" ] || continue
+      fi
+      ;;
+    esac
+    echo "$f"
+    return
   done
 }
 # What that file says. Fails when package.json cannot be read.
@@ -129,17 +139,22 @@ check_text() { # <from> <file>
     git cat-file blob "$(file_id "$1" "$2" | cut -d ' ' -f 2)"
   fi | if [ "$2" = package.json ]; then package_json texts; else cat; fi
 }
-# The scripts in a commit that the text names. Data and tests it names change in ordinary work.
-named_scripts() { # <commit> <file the text is from> <text>
+# The tracked scripts the text names. Data and tests it names change in ordinary work.
+named_scripts() { # <from> <file the text is from> <text>
   text=$3
   [ "$2" = package.json ] || text=$(printf '%s\n' "$3" | sed '/^[[:space:]]*#/d')
-  git -c core.quotePath=false ls-tree -r "$1" | CHECK_TEXT=$text LC_ALL=C awk -v self="$2" '
+  case "$1" in
+  index | worktree) git ls-files -s -z ;;
+  *) git ls-tree -r -z "$1" ;;
+  esac | tr '\0' '\n' | CHECK_TEXT=$text LC_ALL=C awk -v self="$2" '
     function named(path,   from, at, before, after) {
       for (from = 1; (at = index(substr(text, from), path)) > 0; from = at + 1) {
         at += from - 1
         before = at > 1 ? substr(text, at - 1, 1) : " "
         after = substr(text, at + length(path), 2)
-        if (before !~ /[A-Za-z0-9_.-]/ && after !~ /^([A-Za-z0-9_\/-]|\.[A-Za-z0-9])/) return 1
+        # After a slash only as ./path, "$dir"/path, $dir/path or $(...)/path: else it is another path.
+        if (before == "/" && substr(text, 1, at - 1) ~ /((^|[^A-Za-z0-9_.\/-])\.|[)}"\047]|\$[A-Za-z_][A-Za-z0-9_]*)\/$/) before = " "
+        if (before !~ /[A-Za-z0-9_.\/-]/ && after !~ /^([A-Za-z0-9_\/-]|\.[A-Za-z0-9])/) return 1
       }
       return 0
     }
@@ -157,18 +172,25 @@ guard_check() { # <base commit> <from>...
   base=$1
   shift
   base_file=$(check_file "$base")
-  base_text=$(check_text "$base" "$base_file" 2>/dev/null) || {
-    say "could not read package.json in $(git rev-parse --short "$base"): not compared"
-    return 0
-  }
-  [ -n "$base_text" ] || return 0
-  scripts=$(named_scripts "$base" "$base_file" "$base_text")
+  if base_text=$(check_text "$base" "$base_file" 2>/dev/null); then
+    [ -n "$base_text" ] || return 0
+  else
+    say "could not read package.json in $(git rev-parse --short "$base"): nothing to compare with"
+    base_text=
+  fi
+  base_scripts=$(named_scripts "$base" "$base_file" "$base_text")
   for from in "$@"; do
     file=$(check_file "$from")
     text=$(check_text "$from" "$file" 2>/dev/null) || {
       say "refused: this ${hook#pre-} brings a package.json that cannot be read"
       exit 1
     }
+    [ -n "$base_text" ] || continue
+    # The id also covers scripts that only the new text names.
+    scripts=$({
+      printf '%s\n' "$base_scripts"
+      named_scripts "$from" "$file" "$text"
+    } | LC_ALL=C sort -u)
     changed=
     [ "$file" = "$base_file" ] && [ "$text" = "$base_text" ] || changed=${file:-$base_file}
     state="$file
@@ -178,6 +200,7 @@ $text"
       now=$(file_id "$from" "$script")
       state="$state
 $script $now"
+      printf '%s\n' "$base_scripts" | grep -qxF -e "$script" || continue
       [ "$now" = "$(file_id "$base" "$script")" ] || changed="${changed:+$changed, }$script"
     done <<EOF
 $scripts
@@ -204,6 +227,10 @@ push_base() { # <remote> <commit> <what the remote has of that branch>
     git merge-base "$2" "refs/remotes/$1/$ref"
     return
   done
+  # Its default branch is not known here: the nearest commit on any of its branches.
+  known=$(git for-each-ref --format='%(objectname)' "refs/remotes/$1")
+  # shellcheck disable=SC2086
+  [ -z "$known" ] || git merge-base "$2" $known
 }
 
 # Before the unset below: `git commit -a` names the index it is about to commit in GIT_INDEX_FILE.
@@ -211,7 +238,8 @@ case "$hook" in
 pre-commit | pre-merge-commit) guard_check "$(git rev-parse HEAD)" index worktree ;;
 pre-push)
   if [ "$#" -lt 2 ]; then
-    say "not compared: this hook is older than repo-check; run git-hooks-install --checks $top"
+    say "refused: this hook is older than repo-check; run git-hooks-install --checks $top"
+    exit 1
   else
     while read -r _ commit _ there; do
       # A deletion sends no commit; a tag may name something else.
