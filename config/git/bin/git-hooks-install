@@ -11,6 +11,7 @@
 # Per repo, per stub, in the repo's shared hooks dir (worktrees share it):
 #   hook absent                     copy the stub (installed)
 #   hook has `# dotfiles-hook`      leave it (present)
+#   hook has an older `# repo-check-hook` line   replace that line (updated)
 #   hook is a sh/bash script        insert the marked line after the shebang, or after the
 #                                   `# dotfiles-hook` line when it has one (inserted into)
 #   any other interpreter           leave it, report it (skipped)
@@ -93,6 +94,24 @@ for repo in "${repos[@]}"; do
       else
         say "$repo" "failed $name: could not write it"
         failed=1
+      fi
+    elif grep -qxF "$mline" "$target" 2>/dev/null; then
+      say "$repo" "present $name"
+    elif [ "$MARK" != "$GUARD_MARK" ] && grep -qF "$MARK" "$target" 2>/dev/null; then
+      if [ -L "$target" ] || [ ! -w "$target" ]; then
+        say "$repo" "failed $name: a link, or no permission to write it; replace the $MARK line by hand: $mline"
+        failed=1
+        continue
+      fi
+      say "$repo" "updated $name"
+      if [ "$dry" -eq 0 ]; then
+        tmp="$(mktemp)"
+        while IFS= read -r line || [ -n "$line" ]; do
+          case "$line" in *"$MARK"*) line=$mline ;; esac
+          printf '%s\n' "$line"
+        done <"$target" >"$tmp"
+        cat "$tmp" >"$target" # in place: keeps the mode
+        rm -f "$tmp"
       fi
     elif grep -qF "$MARK" "$target" 2>/dev/null; then
       say "$repo" "present $name"
