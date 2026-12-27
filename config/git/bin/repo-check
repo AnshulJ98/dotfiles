@@ -14,28 +14,30 @@
 #   package.json: the script `check`, else `lint`; then `test`
 # A repo with none of these passes, and it says so. --print shows the command and runs nothing.
 #
-# It checks the files as they are in the work tree. In a merge that is the merged result.
+# It checks the files as they are in the work tree. In a merge that is the merged result; in a
+# push it is what is checked out, also when another branch is pushed.
 # It says so when uncommitted changes were part of it.
 #
 # A merge or push that changes the check itself is refused, because the check it brings would
 # judge it. The refusal prints an id; with REPO_CHECK_CHANGED_OK=<id>, the owner's word for that
-# one change, it goes on, says so, and still runs the check. A merge is compared with HEAD; a
-# push with the branch on origin, else with where it left origin's default branch. "The check
-# itself" is ./check or ./check.sh, or the package.json scripts that run, plus the scripts they
-# name (executable, or .sh .js .ts .py and the like). What those call in turn, tool settings and
-# tests are not compared.
+# one change, it goes on, says so, and still runs the check. A merge is compared with HEAD; each
+# branch in a push with what the remote has of it, else with where it left the remote's default
+# branch. "The check itself" is ./check or ./check.sh, or the package.json scripts that run, plus
+# the scripts they name (executable, or .sh .js .ts .py and the like). What those call in turn,
+# tool settings and tests are not compared.
 #
 # REPO_CHECK_SECS limits the run (default 900). Needs perl, which macOS and Debian ship.
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
 #
 # A fast-forward merge makes no commit, so no hook runs; `--no-verify` skips these hooks.
 # The hooks fail when they cannot find repo-check, on PATH or in ~/.local/bin.
-# Never reads stdin: pre-push's ref list belongs to the hook body that follows.
+# For pre-push the hook passes git's arguments, and git's ref list on stdin. The check never
+# gets that stdin.
 
 say() { printf 'repo-check: %s\n' "$1" >&2; }
 
 hook=${1:-}
-[ "$#" -le 1 ] || hook=usage
+[ "$#" -le 1 ] || [ "$hook" = pre-push ] || hook=usage
 case "$hook" in
 '' | --print | pre-commit | pre-merge-commit | pre-push) ;;
 *)
@@ -77,93 +79,109 @@ pre-commit)
 pre-merge-commit) on_default_branch || exit 0 ;;
 esac
 
-# Where a file is read from: "commit <rev>", "index" or "worktree".
-show_file() { # <from> <path>
-  case "$1" in
-  worktree) cat "./$2" 2>/dev/null ;;
-  index) git cat-file blob ":$2" 2>/dev/null ;;
-  *) git cat-file blob "${1#commit }:$2" 2>/dev/null ;;
-  esac
+# The scripts package.json (stdin) makes a check run, one name per line. With "texts": what each
+# says, and those of the scripts they name and of their pre and post scripts.
+package_json() {
+  node -e '
+    const { scripts = {} } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const has = (name) => Object.hasOwn(scripts, name) && typeof scripts[name] === "string";
+    const placeholder = /^echo "Error: no test specified" && exit 1$/.test(scripts.test ?? "");
+    const picks = [has("check") ? "check" : has("lint") ? "lint" : "", has("test") && !placeholder ? "test" : ""];
+    const runs = new Set(picks.filter(Boolean));
+    if (process.argv[1] === "texts") {
+      for (const name of runs)
+        for (const near of ["pre" + name, "post" + name, ...scripts[name].split(/[\s"\x27;&|()]+/)])
+          if (has(near)) runs.add(near);
+      for (const name of [...runs].sort()) console.log(name + ": " + scripts[name]);
+    } else console.log([...runs].join("\n"));
+  ' "${1:-names}"
 }
-has_file() { # <from> <path>
+
+# Where a file is read from, <from>: a commit id, "index" or "worktree".
+file_id() { # <from> <path>: mode and content, or nothing when it is no file
   case "$1" in
-  worktree) [ -f "./$2" ] ;;
-  index) git cat-file -e ":$2" 2>/dev/null ;;
-  *) git cat-file -e "${1#commit }:$2" 2>/dev/null ;;
-  esac
-}
-file_id() { # <from> <path>
-  case "$1" in
-  worktree) if [ -f "./$2" ]; then git hash-object "./$2"; else echo none; fi ;;
-  index) git rev-parse -q --verify ":$2" || echo none ;;
-  *) git rev-parse -q --verify "${1#commit }:$2" || echo none ;;
+  worktree)
+    if [ -L "./$2" ]; then
+      echo "120000 $(printf %s "$(readlink "./$2")" | git hash-object --stdin)"
+    elif [ -f "./$2" ]; then
+      if [ -x "./$2" ]; then mode=100755; else mode=100644; fi
+      echo "$mode $(git hash-object "./$2")"
+    fi
+    ;;
+  index) git --literal-pathspecs ls-files -s -- "$2" | awk -v path="$2" 'substr($0, index($0, "\t") + 1) == path { print $1, $2 }' ;;
+  *) git ls-tree "$1" -- "$2" | awk '$2 == "blob" { print $1, $3 }' ;;
   esac
 }
 check_file() { # <from>: the file that says what runs, as the choice further down
   for f in check check.sh package.json; do
-    has_file "$1" "$f" && {
+    [ -z "$(file_id "$1" "$f")" ] || {
       echo "$f"
       return
     }
   done
 }
-# What that file says: all of it, or for package.json the scripts that run, with those they name.
+# What that file says. Fails when package.json cannot be read.
 check_text() { # <from> <file>
-  case "$2" in
-  '') ;;
-  package.json)
-    show_file "$1" "$2" | node -e '
-      const { scripts = {} } = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      const runs = new Set(["check" in scripts ? "check" : "lint", "test"]);
-      for (const name of runs) {
-        for (const near of ["pre" + name, "post" + name]) if (near in scripts) runs.add(near);
-        const words = String(scripts[name] ?? "").split(/[\s"\x27;&|()]+/);
-        for (const word of words) if (word in scripts) runs.add(word);
-      }
-      for (const name of [...runs].sort()) if (name in scripts) console.log(name + ": " + scripts[name]);
-    ' || echo unreadable
-    ;;
-  *) show_file "$1" "$2" ;;
-  esac
+  [ -n "$2" ] || return 0
+  if [ "$1" = worktree ]; then
+    if [ -L "./$2" ]; then readlink "./$2"; else cat "./$2"; fi
+  else
+    git cat-file blob "$(file_id "$1" "$2" | cut -d ' ' -f 2)"
+  fi | if [ "$2" = package.json ]; then package_json texts; else cat; fi
 }
-
-is_script() { # <rev> <path>; no `case` inside $( ): macOS's sh cannot parse it
-  case "$2" in *.test.* | *.spec.*) return 1 ;; esac
-  case "$(git ls-tree "$1" -- "$2" 2>/dev/null)" in
-  '100755 '*) return 0 ;;
-  '100644 '*) ;;
-  *) return 1 ;;
-  esac
-  case "$2" in
-  *.sh | *.bash | *.zsh | *.js | *.mjs | *.cjs | *.ts | *.mts | *.cts | *.py | *.rb | *.pl) return 0 ;;
-  esac
-  return 1
+# The scripts in a commit that the text names. Data and tests it names change in ordinary work.
+named_scripts() { # <commit> <file the text is from> <text>
+  text=$3
+  [ "$2" = package.json ] || text=$(printf '%s\n' "$3" | sed '/^[[:space:]]*#/d')
+  git -c core.quotePath=false ls-tree -r "$1" | CHECK_TEXT=$text LC_ALL=C awk -v self="$2" '
+    function named(path,   from, at, before, after) {
+      for (from = 1; (at = index(substr(text, from), path)) > 0; from = at + 1) {
+        at += from - 1
+        before = at > 1 ? substr(text, at - 1, 1) : " "
+        after = substr(text, at + length(path), 2)
+        if (before !~ /[A-Za-z0-9_.-]/ && after !~ /^([A-Za-z0-9_\/-]|\.[A-Za-z0-9])/) return 1
+      }
+      return 0
+    }
+    BEGIN { text = ENVIRON["CHECK_TEXT"] }
+    {
+      path = substr($0, index($0, "\t") + 1)
+      if (path == self || path == "package.json" || path ~ /\.(test|spec)\.[^\/]*$/) next
+      if ($1 != "100755" && path !~ /\.(sh|bash|zsh|[cm]?js|[cm]?ts|py|rb|pl)$/) next
+      if (named(path)) print path
+    }'
 }
 
 # Exits 1 when what this merge or push brings changes the check, unless its id is allowed.
-guard_check() { # <base rev> <from>...
-  base="commit $1"
+guard_check() { # <base commit> <from>...
+  base=$1
   shift
   base_file=$(check_file "$base")
-  base_text=$(check_text "$base" "$base_file")
+  base_text=$(check_text "$base" "$base_file" 2>/dev/null) || {
+    say "could not read package.json in $(git rev-parse --short "$base"): not compared"
+    return 0
+  }
   [ -n "$base_text" ] || return 0
-  # Scripts the check names, one level deep. Data and tests it names change in ordinary work.
-  helpers=$(printf '%s\n' "$base_text" | tr -cs 'A-Za-z0-9_./@+-' '\n' | sed 's|^\./||' |
-    grep -v -e '^package\.json$' -e "^$base_file$" | sort -u |
-    while IFS= read -r word; do is_script "${base#commit }" "$word" && echo "$word"; done)
+  scripts=$(named_scripts "$base" "$base_file" "$base_text")
   for from in "$@"; do
     file=$(check_file "$from")
-    text=$(check_text "$from" "$file")
+    text=$(check_text "$from" "$file" 2>/dev/null) || {
+      say "refused: this ${hook#pre-} brings a package.json that cannot be read"
+      exit 1
+    }
     changed=
     [ "$file" = "$base_file" ] && [ "$text" = "$base_text" ] || changed=${file:-$base_file}
     state="$file
 $text"
-    for helper in $helpers; do
-      now=$(file_id "$from" "$helper")
+    while IFS= read -r script; do
+      [ -n "$script" ] || continue
+      now=$(file_id "$from" "$script")
       state="$state
-$helper $now"
-      [ "$now" = "$(file_id "$base" "$helper")" ] || changed="${changed:+$changed, }$helper"
-    done
+$script $now"
+      [ "$now" = "$(file_id "$base" "$script")" ] || changed="${changed:+$changed, }$script"
+    done <<EOF
+$scripts
+EOF
     [ -n "$changed" ] || continue
     id=$(printf '%s\n' "$state" | git hash-object --stdin | cut -c1-12)
     say "this ${hook#pre-} changes the check itself: $changed"
@@ -178,23 +196,30 @@ $helper $now"
   done
 }
 
-# What a push is compared with; empty when origin has nothing.
-push_base() {
-  branch=$(git symbolic-ref -q --short HEAD) || branch=
-  [ -n "$branch" ] && git rev-parse -q --verify "refs/remotes/origin/$branch^{commit}" && return
+# What a pushed commit is compared with; empty when the remote has nothing to compare.
+push_base() { # <remote> <commit> <what the remote has of that branch>
+  git rev-parse -q --verify "$3^{commit}" 2>/dev/null && return
   for ref in HEAD master main; do
-    git rev-parse -q --verify "refs/remotes/origin/$ref^{commit}" >/dev/null || continue
-    git merge-base HEAD "refs/remotes/origin/$ref"
+    git rev-parse -q --verify "refs/remotes/$1/$ref^{commit}" >/dev/null || continue
+    git merge-base "$2" "refs/remotes/$1/$ref"
     return
   done
 }
 
 # Before the unset below: `git commit -a` names the index it is about to commit in GIT_INDEX_FILE.
 case "$hook" in
-pre-commit | pre-merge-commit) guard_check HEAD index worktree ;;
+pre-commit | pre-merge-commit) guard_check "$(git rev-parse HEAD)" index worktree ;;
 pre-push)
-  base=$(push_base)
-  [ -z "$base" ] || guard_check "$base" "commit HEAD" worktree
+  if [ "$#" -lt 2 ]; then
+    say "not compared: this hook is older than repo-check; run git-hooks-install --checks $top"
+  else
+    while read -r _ commit _ there; do
+      # A deletion sends no commit; a tag may name something else.
+      commit=$(git rev-parse -q --verify "$commit^{commit}" 2>/dev/null) || continue
+      base=$(push_base "$2" "$commit" "$there")
+      [ -z "$base" ] || guard_check "$base" "$commit"
+    done
+  fi
   ;;
 esac
 
@@ -203,17 +228,6 @@ esac
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars) GIT_REFLOG_ACTION
 cd "$top" || exit 2
-
-# The scripts to run from package.json, one per line.
-package_scripts() {
-  node -e '
-    const { scripts = {} } = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
-    const has = (name) => typeof scripts[name] === "string";
-    const placeholder = /^echo "Error: no test specified" && exit 1$/.test(scripts.test ?? "");
-    const run = [has("check") ? "check" : has("lint") ? "lint" : "", has("test") && !placeholder ? "test" : ""];
-    console.log(run.filter(Boolean).join("\n"));
-  '
-}
 
 command=
 for file in check check.sh; do
@@ -226,7 +240,7 @@ for file in check check.sh; do
   break
 done
 if [ -z "$command" ] && [ -f package.json ]; then
-  scripts=$(package_scripts) || {
+  scripts=$(package_json <package.json) || {
     say "could not read $top/package.json with node"
     exit 1
   }

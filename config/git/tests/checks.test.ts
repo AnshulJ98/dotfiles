@@ -11,6 +11,7 @@ import {
   readFileSync,
   readdirSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,7 +46,15 @@ function run(
   args: string[],
   extra?: NodeJS.ProcessEnv,
 ) {
-  const r = spawnSync(cmd, args, { cwd, env: env(extra), encoding: "utf8" });
+  // A command that hangs fails its test instead of holding the run.
+  const r = spawnSync(cmd, args, {
+    cwd,
+    env: env(extra),
+    encoding: "utf8",
+    timeout: 60_000,
+    killSignal: "SIGKILL",
+  });
+  assert.equal(r.error, undefined, `${cmd} ${args.join(" ")}`);
   return { status: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 const git = (cwd: string, ...args: string[]) =>
@@ -455,6 +464,61 @@ test("a change to the check itself", async (t) => {
       assert.equal(mustGit(repo, "rev-parse", "main"), main);
     });
 
+  await t.test(
+    "refused: a script's name with a space, its mode, its link",
+    () => {
+      const repo = makeRepo({
+        "check.sh":
+          '#!/bin/sh\nsh "lint suite.sh" && sh run.sh && sh link.sh\n',
+        "lint suite.sh": "exit 0\n",
+        "run.sh": "exit 0\n",
+        "other.sh": "exit 0\n",
+      });
+      symlinkSync("run.sh", join(repo, "link.sh"));
+      chmodSync(join(repo, "run.sh"), 0o755);
+      mustGit(repo, "add", ".");
+      mustGit(repo, "commit", "-qm", "link");
+      const change = (name: string, edit: () => void) => {
+        mustGit(repo, "switch", "-qc", name);
+        edit();
+        mustGit(repo, "add", "-A");
+        mustGit(repo, "commit", "-qm", name);
+        mustGit(repo, "switch", "-q", "main");
+        const r = merge(repo, name);
+        idOf(r);
+        mustGit(repo, "merge", "--abort");
+        return r.err;
+      };
+      const space = change("space", () =>
+        put(repo, { "lint suite.sh": "exit 0 # x\n" }),
+      );
+      assert.match(space, /itself: lint suite\.sh\n/);
+      const mode = change("mode", () => chmodSync(join(repo, "run.sh"), 0o644));
+      assert.match(mode, /itself: run\.sh\n/);
+      const link = change("link", () => {
+        unlinkSync(join(repo, "link.sh"));
+        symlinkSync("other.sh", join(repo, "link.sh"));
+      });
+      assert.match(link, /itself: link\.sh\n/);
+    },
+  );
+  await t.test("a folder called check is no check", () => {
+    const repo = makeRepo({ "check.sh": GOOD, ...good });
+    mkdirSync(join(repo, "check"));
+    branch(repo, "folder", { "check/README": "x\n" });
+    assert.equal(merge(repo, "folder").status, 0);
+    branch(repo, "work", { "check.sh": PASS });
+    idOf(merge(repo, "work"));
+  });
+  await t.test("a package.json that cannot be read gets no id", () => {
+    const repo = makeRepo({ "package.json": pkg({ test: "true" }) });
+    branch(repo, "work", { "package.json": "{" });
+    const r = merge(repo, "work");
+    assert.equal(r.status, 1);
+    assert.match(r.err, /package\.json that cannot be read/);
+    assert.doesNotMatch(r.err, /REPO_CHECK_CHANGED_OK/);
+  });
+
   const allowed: [string, Files, Files][] = [
     [
       "package.json without a change to what runs",
@@ -477,6 +541,21 @@ test("a change to the check itself", async (t) => {
       { "good.txt": "more\n", "a.test.js": "// more\n" },
     ],
     ["a first check", {}, { "check.sh": PASS }],
+    [
+      "a script named only in a comment",
+      { "check.sh": "#!/bin/sh\n# see tools.sh\nexit 0\n", "tools.sh": "a\n" },
+      { "tools.sh": "b\n" },
+    ],
+    [
+      "npm's placeholder test, removed",
+      {
+        "package.json": pkg({
+          check: "true",
+          test: 'echo "Error: no test specified" && exit 1',
+        }),
+      },
+      { "package.json": pkg({ check: "true" }) },
+    ],
   ];
   for (const [name, before, after] of allowed)
     await t.test(`allowed: ${name}`, () => {
@@ -561,6 +640,32 @@ test("a change to the check itself", async (t) => {
     put(repo, { "check.sh": GOOD });
     mustGit(repo, "commit", "-qam", "topic");
     idOf(push("topic"));
+
+    // What is pushed counts, not what is checked out, and on any remote.
+    mustGit(repo, "switch", "-q", "main");
+    branch(repo, "docs", { "docs.txt": "x\n" });
+    mustGit(repo, "switch", "-q", "topic");
+    const docs = push("docs");
+    assert.equal(docs.status, 0, docs.err);
+    mustGit(repo, "switch", "-q", "docs");
+    idOf(push("topic"));
+    mustGit(repo, "remote", "rename", "origin", "backup");
+    idOf(run(repo, "git", ["push", "-q", "backup", "topic"]));
+    const gone = run(repo, "git", ["push", "-q", "backup", ":docs"]);
+    assert.equal(gone.status, 0, gone.err);
+  });
+  await t.test("a push hook that follows still gets the ref list", () => {
+    const remote = tmp("checks-remote-");
+    mustGit(remote, "init", "-q", "--bare", "--template=");
+    const repo = makeRepo({ check: PASS });
+    mustGit(repo, "remote", "add", "origin", remote);
+    const hook = join(repo, ".git/hooks/pre-push");
+    writeFileSync(hook, `${readFileSync(hook, "utf8")}cat >refs.txt\n`);
+    mustGit(repo, "push", "-q", "origin", "main");
+    assert.match(
+      readFileSync(join(repo, "refs.txt"), "utf8"),
+      /^refs\/heads\/main [0-9a-f]{40} refs\/heads\/main 0{40}\n$/,
+    );
   });
 });
 
@@ -587,6 +692,20 @@ test("git-hooks-install --checks", async (t) => {
       assert.match(lines[1], /auto-guard pre-push/);
       assert.ok(lines[2].endsWith(MARK));
     }
+  });
+  await t.test("an older line is replaced, and the rest kept", () => {
+    const repo = makeRepo({ check: PASS });
+    const hook = join(repo, ".git/hooks/pre-push");
+    const now = readFileSync(hook, "utf8");
+    const old = `#!/bin/sh\ntrue\nrepo-check pre-push || exit 1 ${MARK}\ntrue # after\n`;
+    writeFileSync(hook, old);
+    const r = run(ROOT, "git-hooks-install", ["--checks", repo]);
+    assert.match(r.out, /updated pre-push/);
+    const line = now.split("\n")[1];
+    assert.equal(
+      readFileSync(hook, "utf8"),
+      `#!/bin/sh\ntrue\n${line}\ntrue # after\n`,
+    );
   });
   await t.test("a refusal by the guard runs no check", () => {
     const repo = makeRepo({ check: PASS }, false);
