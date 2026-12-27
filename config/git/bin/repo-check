@@ -17,6 +17,14 @@
 # It checks the files as they are in the work tree. In a merge that is the merged result.
 # It says so when uncommitted changes were part of it.
 #
+# A merge or push that changes the check itself is refused, because the check it brings would
+# judge it. The refusal prints an id; with REPO_CHECK_CHANGED_OK=<id>, the owner's word for that
+# one change, it goes on, says so, and still runs the check. A merge is compared with HEAD; a
+# push with the branch on origin, else with where it left origin's default branch. "The check
+# itself" is ./check or ./check.sh, or the package.json scripts that run, plus the scripts they
+# name (executable, or .sh .js .ts .py and the like). What those call in turn, tool settings and
+# tests are not compared.
+#
 # REPO_CHECK_SECS limits the run (default 900). Needs perl, which macOS and Debian ship.
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
 #
@@ -67,6 +75,127 @@ pre-commit)
   on_default_branch || exit 0
   ;;
 pre-merge-commit) on_default_branch || exit 0 ;;
+esac
+
+# Where a file is read from: "commit <rev>", "index" or "worktree".
+show_file() { # <from> <path>
+  case "$1" in
+  worktree) cat "./$2" 2>/dev/null ;;
+  index) git cat-file blob ":$2" 2>/dev/null ;;
+  *) git cat-file blob "${1#commit }:$2" 2>/dev/null ;;
+  esac
+}
+has_file() { # <from> <path>
+  case "$1" in
+  worktree) [ -f "./$2" ] ;;
+  index) git cat-file -e ":$2" 2>/dev/null ;;
+  *) git cat-file -e "${1#commit }:$2" 2>/dev/null ;;
+  esac
+}
+file_id() { # <from> <path>
+  case "$1" in
+  worktree) if [ -f "./$2" ]; then git hash-object "./$2"; else echo none; fi ;;
+  index) git rev-parse -q --verify ":$2" || echo none ;;
+  *) git rev-parse -q --verify "${1#commit }:$2" || echo none ;;
+  esac
+}
+check_file() { # <from>: the file that says what runs, as the choice further down
+  for f in check check.sh package.json; do
+    has_file "$1" "$f" && {
+      echo "$f"
+      return
+    }
+  done
+}
+# What that file says: all of it, or for package.json the scripts that run, with those they name.
+check_text() { # <from> <file>
+  case "$2" in
+  '') ;;
+  package.json)
+    show_file "$1" "$2" | node -e '
+      const { scripts = {} } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      const runs = new Set(["check" in scripts ? "check" : "lint", "test"]);
+      for (const name of runs) {
+        for (const near of ["pre" + name, "post" + name]) if (near in scripts) runs.add(near);
+        const words = String(scripts[name] ?? "").split(/[\s"\x27;&|()]+/);
+        for (const word of words) if (word in scripts) runs.add(word);
+      }
+      for (const name of [...runs].sort()) if (name in scripts) console.log(name + ": " + scripts[name]);
+    ' || echo unreadable
+    ;;
+  *) show_file "$1" "$2" ;;
+  esac
+}
+
+is_script() { # <rev> <path>; no `case` inside $( ): macOS's sh cannot parse it
+  case "$2" in *.test.* | *.spec.*) return 1 ;; esac
+  case "$(git ls-tree "$1" -- "$2" 2>/dev/null)" in
+  '100755 '*) return 0 ;;
+  '100644 '*) ;;
+  *) return 1 ;;
+  esac
+  case "$2" in
+  *.sh | *.bash | *.zsh | *.js | *.mjs | *.cjs | *.ts | *.mts | *.cts | *.py | *.rb | *.pl) return 0 ;;
+  esac
+  return 1
+}
+
+# Exits 1 when what this merge or push brings changes the check, unless its id is allowed.
+guard_check() { # <base rev> <from>...
+  base="commit $1"
+  shift
+  base_file=$(check_file "$base")
+  base_text=$(check_text "$base" "$base_file")
+  [ -n "$base_text" ] || return 0
+  # Scripts the check names, one level deep. Data and tests it names change in ordinary work.
+  helpers=$(printf '%s\n' "$base_text" | tr -cs 'A-Za-z0-9_./@+-' '\n' | sed 's|^\./||' |
+    grep -v -e '^package\.json$' -e "^$base_file$" | sort -u |
+    while IFS= read -r word; do is_script "${base#commit }" "$word" && echo "$word"; done)
+  for from in "$@"; do
+    file=$(check_file "$from")
+    text=$(check_text "$from" "$file")
+    changed=
+    [ "$file" = "$base_file" ] && [ "$text" = "$base_text" ] || changed=${file:-$base_file}
+    state="$file
+$text"
+    for helper in $helpers; do
+      now=$(file_id "$from" "$helper")
+      state="$state
+$helper $now"
+      [ "$now" = "$(file_id "$base" "$helper")" ] || changed="${changed:+$changed, }$helper"
+    done
+    [ -n "$changed" ] || continue
+    id=$(printf '%s\n' "$state" | git hash-object --stdin | cut -c1-12)
+    say "this ${hook#pre-} changes the check itself: $changed"
+    case " ${REPO_CHECK_CHANGED_OK:-} " in
+    *" $id "*) say "allowed by REPO_CHECK_CHANGED_OK=$id" ;;
+    *)
+      say "refused: ask the repo's owner. On their yes, run the same command with REPO_CHECK_CHANGED_OK=$id"
+      [ "$hook" = pre-push ] || say 'or give it up: git merge --abort (after --squash: git reset --merge)'
+      exit 1
+      ;;
+    esac
+  done
+}
+
+# What a push is compared with; empty when origin has nothing.
+push_base() {
+  branch=$(git symbolic-ref -q --short HEAD) || branch=
+  [ -n "$branch" ] && git rev-parse -q --verify "refs/remotes/origin/$branch^{commit}" && return
+  for ref in HEAD master main; do
+    git rev-parse -q --verify "refs/remotes/origin/$ref^{commit}" >/dev/null || continue
+    git merge-base HEAD "refs/remotes/origin/$ref"
+    return
+  done
+}
+
+# Before the unset below: `git commit -a` names the index it is about to commit in GIT_INDEX_FILE.
+case "$hook" in
+pre-commit | pre-merge-commit) guard_check HEAD index worktree ;;
+pre-push)
+  base=$(push_base)
+  [ -z "$base" ] || guard_check "$base" "commit HEAD" worktree
+  ;;
 esac
 
 # Git hands its hooks GIT_DIR, GIT_INDEX_FILE and more. A test that makes a repo of its own
