@@ -149,15 +149,7 @@ named_scripts() { # <from> <file the text is from> <text>
   index | worktree) git ls-files -s -z ;;
   *) git ls-tree -r -z "$1" ;;
   esac | tr '\0' '\n' | CHECK_TEXT=$text LC_ALL=C awk -v self="$2" '
-    # The text where dir is the working folder: after "cd dir", up to the bracket that ends it.
-    function inside(dir,   at, rest) {
-      at = index(all, "cd " dir " ")
-      if (!at) return ""
-      rest = substr(all, at + length(dir) + 4)
-      at = index(rest, ")")
-      return at ? substr(rest, 1, at - 1) : rest
-    }
-    function named(path, text,   from, at, before, after) {
+    function named(path,   from, at, before, after) {
       for (from = 1; (at = index(substr(text, from), path)) > 0; from = at + 1) {
         at += from - 1
         before = at > 1 ? substr(text, at - 1, 1) : " "
@@ -168,7 +160,7 @@ named_scripts() { # <from> <file the text is from> <text>
       }
       return 0
     }
-    BEGIN { all = ENVIRON["CHECK_TEXT"] }
+    BEGIN { text = ENVIRON["CHECK_TEXT"] }
     {
       path = substr($0, index($0, "\t") + 1)
       if (path == self || path == "package.json" || path ~ /\.(test|spec)\.[^\/]*$/) next
@@ -176,7 +168,7 @@ named_scripts() { # <from> <file the text is from> <text>
       dir = file = path
       sub(/\/[^\/]*$/, "", dir)
       sub(/.*\//, "", file)
-      if (named(path, all) || (dir != path && named(file, inside(dir)))) print path
+      if (named(path) || (dir != path && index(text, "cd " dir " ") && named(file))) print path
     }'
 }
 

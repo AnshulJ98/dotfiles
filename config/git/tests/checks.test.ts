@@ -15,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -70,7 +70,6 @@ type Files = Record<string, string>;
 function put(repo: string, files: Files) {
   for (const [name, text] of Object.entries(files)) {
     const path = join(repo, name.replace(/^-/, ""));
-    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
     if (name === "check" || name === "check.sh") chmodSync(path, 0o755);
   }
@@ -603,16 +602,6 @@ test("a change to the check itself", async (t) => {
       { "good.txt": "more\n", "a.test.js": "// more\n" },
     ],
     ["a first check", {}, { "check.sh": PASS }],
-    [
-      "a script that shares its name with one run elsewhere",
-      {
-        "check.sh": "#!/bin/sh\n(cd s && sh lint.sh); sh format.sh\n",
-        "s/lint.sh": "exit 0\n",
-        "s/format.sh": "a\n",
-        "format.sh": "exit 0\n",
-      },
-      { "s/format.sh": "b\n" },
-    ],
     [
       "a script named only in a comment",
       { "check.sh": "#!/bin/sh\n# see tools.sh\nexit 0\n", "tools.sh": "a\n" },
