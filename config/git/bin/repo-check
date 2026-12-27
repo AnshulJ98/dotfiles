@@ -26,7 +26,8 @@
 # the scripts they name (executable, or .sh .js .ts .py and the like). What those call in turn,
 # tool settings and tests are not compared. Names are matched as text: a script reached through a
 # variable, a link of a link, or a link without such an ending is missed, and a package.json that
-# is a link is refused.
+# is a link is refused. After "cd dir" any script in dir that the check names counts, so one that
+# only shares its name is refused too: better one question too many than a change unseen.
 #
 # REPO_CHECK_SECS limits the run (default 900). Needs perl, which macOS and Debian ship.
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
