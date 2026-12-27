@@ -534,6 +534,21 @@ test("a change to the check itself", async (t) => {
     mustGit(repo, "switch", "-q", "main");
     assert.notEqual(idOf(merge(repo, "work", id)), id);
   });
+  await t.test("a script reached by cd, and one the check waited for", () => {
+    const repo = makeRepo({
+      "check.sh":
+        "#!/bin/sh\n[ ! -f extra.sh ] || sh extra.sh\ncd scripts && sh lint.sh\n",
+    });
+    mkdirSync(join(repo, "scripts"));
+    put(repo, { "scripts/lint.sh": "exit 0\n" });
+    mustGit(repo, "add", ".");
+    mustGit(repo, "commit", "-qm", "scripts");
+    branch(repo, "cd", { "scripts/lint.sh": "exit 0 # x\n" });
+    assert.match(merge(repo, "cd").err, /itself: scripts\/lint\.sh\n/);
+    mustGit(repo, "merge", "--abort");
+    branch(repo, "extra", { "extra.sh": "exit 0\n" });
+    assert.match(merge(repo, "extra").err, /itself: extra\.sh\n/);
+  });
   await t.test("a name in another folder, and one git would quote", () => {
     const repo = makeRepo({
       "check.sh": "#!/bin/sh\nsh ./sub/lint.sh && sh 'lint,é.sh'\n",
@@ -700,8 +715,15 @@ test("a change to the check itself", async (t) => {
     const gone = run(repo, "git", ["push", "-q", "backup", ":docs"]);
     assert.equal(gone.status, 0, gone.err);
 
-    // A default branch this clone cannot name.
-    mustGit(repo, "push", "-q", "--no-verify", "backup", "main:trunk");
+    // A default branch this clone cannot name; an older main is still there.
+    mustGit(repo, "switch", "-qc", "trunk", "main");
+    put(repo, { "check.sh": "#!/bin/sh\nexit 0 # trunk\n" });
+    mustGit(repo, "commit", "-qam", "trunk");
+    mustGit(repo, "push", "-q", "--no-verify", "backup", "trunk");
+    branch(repo, "notes", { "notes.txt": "x\n" });
+    const notes = run(repo, "git", ["push", "-q", "backup", "notes"]);
+    assert.equal(notes.status, 0, notes.err);
+
     mustGit(repo, "update-ref", "-d", "refs/remotes/backup/main");
     branch(repo, "late", { "check.sh": "#!/bin/sh\nexit 0 # late\n" });
     idOf(run(repo, "git", ["push", "-q", "backup", "late"]));

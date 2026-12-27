@@ -24,7 +24,9 @@
 # branch in a push with what the remote has of it, else with where it left the remote's default
 # branch. "The check itself" is ./check or ./check.sh, or the package.json scripts that run, plus
 # the scripts they name (executable, or .sh .js .ts .py and the like). What those call in turn,
-# tool settings and tests are not compared.
+# tool settings and tests are not compared. Names are matched as text: a script reached through a
+# variable, a link of a link, or a link without such an ending is missed, and a package.json that
+# is a link is refused.
 #
 # REPO_CHECK_SECS limits the run (default 900). Needs perl, which macOS and Debian ship.
 # Exit 0: passed, or nothing to run. 1: failed or timed out. 2: usage, or no repo.
@@ -163,7 +165,10 @@ named_scripts() { # <from> <file the text is from> <text>
       path = substr($0, index($0, "\t") + 1)
       if (path == self || path == "package.json" || path ~ /\.(test|spec)\.[^\/]*$/) next
       if ($1 != "100755" && path !~ /\.(sh|bash|zsh|[cm]?js|[cm]?ts|py|rb|pl)$/) next
-      if (named(path)) print path
+      dir = file = path
+      sub(/\/[^\/]*$/, "", dir)
+      sub(/.*\//, "", file)
+      if (named(path) || (dir != path && index(text, "cd " dir " ") && named(file))) print path
     }'
 }
 
@@ -200,7 +205,6 @@ $text"
       now=$(file_id "$from" "$script")
       state="$state
 $script $now"
-      printf '%s\n' "$base_scripts" | grep -qxF -e "$script" || continue
       [ "$now" = "$(file_id "$base" "$script")" ] || changed="${changed:+$changed, }$script"
     done <<EOF
 $scripts
@@ -222,11 +226,10 @@ EOF
 # What a pushed commit is compared with; empty when the remote has nothing to compare.
 push_base() { # <remote> <commit> <what the remote has of that branch>
   git rev-parse -q --verify "$3^{commit}" 2>/dev/null && return
-  for ref in HEAD master main; do
-    git rev-parse -q --verify "refs/remotes/$1/$ref^{commit}" >/dev/null || continue
-    git merge-base "$2" "refs/remotes/$1/$ref"
+  if git rev-parse -q --verify "refs/remotes/$1/HEAD^{commit}" >/dev/null; then
+    git merge-base "$2" "refs/remotes/$1/HEAD"
     return
-  done
+  fi
   # Its default branch is not known here: the nearest commit on any of its branches.
   known=$(git for-each-ref --format='%(objectname)' "refs/remotes/$1")
   # shellcheck disable=SC2086
