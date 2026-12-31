@@ -1,0 +1,2 @@
+#!/bin/sh
+f=$(mktemp) && cat >"$f" && exec 3<"$f" <"$f" && rm -f "$f" && PATH="$PATH:$HOME/.local/bin" repo-check pre-push "$@" <&3 || exit 1 # repo-check-hook
