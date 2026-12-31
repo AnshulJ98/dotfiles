@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "defaultProvider": "anthropic",
   "defaultModel": "claude-opus-5-5",
   "defaultThinkingLevel": "medium",
@@ -73,7 +73,7 @@
   ],
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-rtk-optimizer\",\"scope\":\"user\"}": "0.9.0",
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
     "{\"source\":\"npm:pi-usage-widget\",\"scope\":\"user\"}": "0.2.1",
     "{\"source\":\"npm:@gotgenes/pi-anthropic-auth@3.7.0\",\"scope\":\"user\"}": "3.7.0",
     "{\"source\":\"npm:pi-blackhole@0.5.18\",\"scope\":\"user\"}": "0.5.18"

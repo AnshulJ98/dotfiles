@@ -47,24 +47,7 @@ command -v brew >/dev/null && source "$(brew --prefix)/share/zsh-autosuggestions
 export PATH="$HOME/bin:/opt/homebrew/bin:$PATH"
 export PATH="$PATH:$HOME/.local/bin"
 
-# Editor
-export EDITOR='nvim'  # or 'nvim' if you switch
-
-# ── Pi ──────────────────────────────────────────────────────────────────────
-# Anthropic prompt-cache TTL: "long" requests 1h retention on models that
-# support it, else falls back to the default 5m (pi-ai anthropic-messages.js).
-export PI_CACHE_RETENTION=long
-# ask_user: open oversized context fully expanded instead of collapsed.
-export PI_ASK_USER_CONTEXT_EXPANDED=true
-# ask_user: render in-place; the overlay compositor cannot draw over inline
-# terminal images (edlsh/pi-ask-user#8).
-export PI_ASK_USER_DISPLAY_MODE=inline
-
-# Homebrew's ImageMagick has no librsvg delegate, so it decodes SVG with its
-# internal MSVG renderer and dies on @font-face fonts (`kitten icat foo.svg`).
-# ~/.config/ImageMagick is searched AFTER the Homebrew config, so the override
-# there only wins from this path. See config/imagemagick/delegates.xml.
-export MAGICK_CONFIGURE_PATH="$HOME/.config/ImageMagick"
+# EDITOR, Pi, ImageMagick and lazygit settings live in ~/.zshenv.
 
 # === pnpm ===
 # pnpm self-update writes into PNPM_HOME and relinks $PNPM_HOME/pnpm. Without
@@ -99,7 +82,6 @@ alias ll='ls -l'
 alias vim='nvim'
 alias ..='cd ..'
 alias ...='cd ../..'
-alias code='code-insiders'
 
 # yazi: `y` browses, and quitting with q leaves the shell in yazi's last
 # directory (Q quits without moving). Official wrapper from yazi's quick start.
@@ -138,8 +120,6 @@ source ~/.zsh/plugins/powerlevel10k/powerlevel10k.zsh-theme
 # Shell colours as ANSI indexes (LS_COLORS, suggestions, syntax highlighting, prompt), so they
 # follow the kitty theme. After the plugins and ~/.p10k.zsh, whose defaults they replace.
 [[ ! -f ~/.zsh-colors.zsh ]] || source ~/.zsh-colors.zsh
-# lazygit merges the active theme's colours over its own config; `theme <name>` switches themes.
-export LG_CONFIG_FILE="$HOME/Library/Application Support/lazygit/config.yml,$HOME/.config/themes/current/lazygit.yml"
 
 export PATH=$PATH:/Users/anshulj/.spicetify
 export PATH="/Users/anshulj/.bun/bin:$PATH"
@@ -161,6 +141,14 @@ if (( $+commands[fzf] )); then
   FZF_ALT_C_OPTS="--scheme=path --height=60% --layout=reverse --border=rounded --prompt='cd> ' --preview='ls -1Gp {} | head -60'"
   source <(fzf --zsh 2>/dev/null | sed -n '1,/^### end: key-bindings.zsh ###/p')
 fi
+
+# Pi Roam's terminal on a Mac: Option+Y and Option+C arrive as the characters
+# ¥ and ç, Option+Left and Right as these sequences. Neither character can be
+# typed at the prompt any more.
+bindkey '¥' _yazi_cd_key
+(( $+widgets[fzf-cd-widget] )) && bindkey 'ç' fzf-cd-widget
+bindkey '^[[1;3D' backward-word
+bindkey '^[[1;3C' forward-word
 
 # zoxide: `z foo` jumps to the highest-ranked directory matching foo, `zi`
 # picks interactively with fzf. Its init must come last: it hooks chpwd and
