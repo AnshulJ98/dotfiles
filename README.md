@@ -47,7 +47,7 @@ Manual steps afterwards:
 | GitHub auth | `gh auth login` |
 | SSH key | `ssh-keygen -t ed25519 -C "joshianshul98@gmail.com"` |
 | Rex (optional) | Follow the setup below. |
-| VS Code on macOS (optional) | `code --install-extension asvetliakov.vscode-neovim --install-extension esbenp.prettier-vscode --install-extension charliermarsh.ruff --install-extension pkief.material-icon-theme` |
+| VS Code on macOS (optional) | `code --install-extension asvetliakov.vscode-neovim --install-extension esbenp.prettier-vscode --install-extension charliermarsh.ruff --install-extension pkief.material-icon-theme --install-extension tonybaloney.vscode-pets` |
 
 **Rex setup (optional):**
 
@@ -65,9 +65,10 @@ Manual steps afterwards:
   Developer > Experimental Features > Advanced appearance for
   blur/transparency.
 
-**VS Code (macOS):** the backup editor, kept close to stock: the Void Ink
-theme, the editor font and plain Vim motions (vscode-neovim starts nvim
-without the nvim config). It has no leader keys.
+**VS Code (macOS):** for extension development and debugging, kept close to
+stock: the Void Ink theme, the editor font, Prettier, a pet and plain Vim
+motions (vscode-neovim starts nvim without the nvim config). It has no leader
+keys.
 
 **File-open defaults:** On a new Mac, inspect current file handlers, propose
 differences, and ask before applying them. Keep Neovim where configured

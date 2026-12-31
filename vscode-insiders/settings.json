@@ -21,7 +21,7 @@
   "vscode-neovim.neovimClean": true,
   "vscode-neovim.statusLineItems": ["statusline", "cmd", "msg"],
   "extensions.experimental.affinity": {
-    "asvetliakov.vscode-neovim": 1
+    "asvetliakov.vscode-neovim": 1,
   },
 
   // Behaviour.
@@ -33,6 +33,10 @@
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff"
-  }
+    "editor.defaultFormatter": "charliermarsh.ruff",
+  },
+  "vscode-pets.petColor": "orange",
+  "vscode-pets.petSize": "large",
+  "vscode-pets.petType": "cat",
+  "vscode-pets.theme": "library"
 }
